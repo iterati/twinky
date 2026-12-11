@@ -222,7 +222,8 @@ class Effect(BaseColor):
             self.beat_at = None
             self.reset()
             self.last = t
-        dt = min(0.25, t - self.last)
+        # a simulation runs forward, so a deck played backwards runs it on at its speed
+        dt = min(0.25, abs(t - self.last))
         self.last = t
         self.t = t
         self.sound = sound

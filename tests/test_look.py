@@ -111,7 +111,7 @@ def test_import_look_writes_the_values_by_name_and_twinky_plays_them(tmp_path, m
     assert twinky.parse_args(["--import-look", str(exported)]).import_look == str(exported)
     out = look.import_look(str(exported))
     assert out == str(tmp_path / "looks" / "Disco-Ball.json")
-    with open(out) as file:
+    with open(out, encoding="utf-8") as file:
         assert json.load(file) == look.mapped(LOOK)
     (tmp_path / "looks" / ".DS_Store").write_bytes(b"\0\1")
     names = [p.name for p in commands.start_patterns()]

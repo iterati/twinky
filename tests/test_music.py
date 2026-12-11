@@ -340,7 +340,7 @@ def test_the_music_save_round_trips_by_name(tmp_path, monkeypatch):
     commands.load_music(b.music)  # none yet: the picks stay
     music(b, streamers="every bar", flash="off", feel="Off", latency="-75 ms")
     commands.save_music(b)
-    with open(tmp_path / "music.json") as file:
+    with open(tmp_path / "music.json", encoding="utf-8") as file:
         saved = json.load(file)
     assert saved == {"Music": b.music._to_dict()}
     assert saved["Music"]["Latency"] == "-75 ms"

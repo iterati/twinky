@@ -1,3 +1,4 @@
+from bisect import bisect_right
 import io
 import math
 from pytweening import linear, easeInOutCubic, easeInOutSine
@@ -6,6 +7,7 @@ import time
 from typing import Callable
 
 from control import MusicFeature, WiredPattern
+from drive import Drive
 from layout import normalize
 from music import BeatClock, Sound
 from param import getv, Curve
@@ -84,6 +86,122 @@ class Run:
         self.streamers: list[Streamer] = []
         self.next_streamer = 0.0
         self.last_streamer_t: float | None = None
+        self.drive: Drive | None = None  # in Performance, its shared layers played by hand
+        self.driven: dict[str, float] = {}  # the drive's values for the frame
+
+# a deck's speed from its pitch fader, at the ends
+SLOWEST_DECK = 0.25
+FASTEST_DECK = 4.0
+# the jog wheel spins a deck as a hand spins a record: each click adds speed that fades away. Spun
+# by its edge, a click adds JOG_KICK and the extra fades over JOG_FADE seconds, so a steady spin (about
+# 64 clicks a second) adds about 2x; held by its top, the deck plays only as the hand moves it,
+# SCRATCH_KICK a click, gone in SCRATCH_FADE. The extra never passes SPIN_MOST either way.
+JOG_KICK = 0.08
+JOG_FADE = 0.4
+SCRATCH_KICK = 0.25
+SCRATCH_FADE = 0.08
+SPIN_MOST = 8.0
+# a deck records what it plays, so played backwards it shows just that, effects and all; it keeps
+# TAPE_SECONDS of its clock, a frame every TAPE_EVERY seconds of it at most
+TAPE_SECONDS = 60.0
+TAPE_EVERY = 1 / 60
+
+def pack(frame: list[WRGB]) -> bytes:
+    return bytes(min(255, max(0, int(c + 0.5))) for light in frame for c in light)
+
+def unpack(data: bytes) -> list[WRGB]:
+    return [tuple(map(float, data[i:i + 4])) for i in range(0, len(data), 4)]
+
+class Tape:
+    """The frames a deck played, by its run's clock, to play back when it runs backwards. A run's clock
+    only replays what's on the tape below the furthest it got live; a new run or a change to its
+    pattern's settings starts the tape afresh, so the change shows at once."""
+    def __init__(self):
+        self.times: list[float] = []
+        self.frames: list[bytes] = []
+        self.live = -math.inf  # the furthest the clock got, rendered live
+        self.key: tuple | None = None
+
+    def check(self, run: Run):
+        key = (id(run), getattr(run.pattern, "version", 0), run.drive.version if run.drive else 0)
+        if key != self.key:
+            self.key = key
+            self.times.clear()
+            self.frames.clear()
+            self.live = -math.inf
+
+    def covers(self, t: float) -> bool:
+        return bool(self.times) and self.times[0] <= t < self.live
+
+    def at(self, t: float) -> list[WRGB]:
+        return unpack(self.frames[max(0, bisect_right(self.times, t) - 1)])
+
+    def record(self, t: float, frame: list[WRGB]):
+        """The frame live at t; only clock past the furthest goes on the tape."""
+        if t <= self.live:
+            return
+        self.live = t
+        if self.times and t - self.times[-1] < TAPE_EVERY:
+            return
+        self.times.append(t)
+        self.frames.append(pack(frame))
+        if t - self.times[0] > TAPE_SECONDS * 1.1:
+            cut = bisect_right(self.times, t - TAPE_SECONDS)
+            del self.times[:cut]
+            del self.frames[:cut]
+
+class Deck:
+    """A run on a turntable, in DJ mode: its own clock's speed (Pitch), reversed or not, playing or
+    held, and the speed the jog wheel spins into it."""
+    def __init__(self, run: Run):
+        self.run = run
+        self.pitch = 1.0
+        self.playing = True
+        self.reverse = False
+        self.spin = 0.0  # the speed the jog wheel adds, fading away
+        self.touched = False  # a hand on the jog wheel's top, holding the deck to scratch
+        self.tape = Tape()
+
+    @property
+    def base(self) -> float:
+        """The deck's own speed, without the jog's: 0 held or touched, below 0 reversed."""
+        if not self.playing or self.touched:
+            return 0.0
+        return -self.pitch if self.reverse else self.pitch
+
+    @property
+    def speed(self) -> float:
+        """The run's seconds a second: its own speed and the jog's spin."""
+        return self.base + self.spin
+
+    def jog(self, clicks: int):
+        """The jog wheel turned clicks, on (above 0) or back: speed spun in, harder with a hand on top."""
+        kick = SCRATCH_KICK if self.touched else JOG_KICK
+        self.spin = min(max(self.spin + (clicks * kick), -SPIN_MOST), SPIN_MOST)
+
+    def advance(self, now: float, dt: float, roll: float, streamer_roll: float):
+        """The run's clock moved for the frame at now, dt after the last, at the deck's speed, and the
+        jog's spin faded. A run's clock is the frame's time less its start, so its start moves by what
+        the clock didn't. Played backwards, its sparkles and streamers come a roll back, as forwards a
+        roll on."""
+        moved = self.speed * dt
+        self.spin *= math.exp(-dt / (SCRATCH_FADE if self.touched else JOG_FADE))
+        if abs(self.spin) < 0.01:
+            self.spin = 0.0
+        run = self.run
+        run.start += dt - moved
+        t = now - run.start
+        self.tape.check(run)
+        if self.tape.covers(t):
+            return  # played from the tape, the run's own sparkles and streamers left as they were
+        if t < run.next_sparkle - (2 * roll):
+            run.next_sparkle = t
+        if t < run.next_streamer - (2 * streamer_roll):
+            run.next_streamer = t
+            run.last_streamer_t = None
+        if moved < 0:
+            # none launched after where the clock now is
+            run.streamers = [s for s in run.streamers if s.initial_t <= t]
 
 class Change:
     """A fade from a source (a live run or a frozen frame) to a run."""
@@ -127,6 +245,17 @@ class Blender:
         self.next_pattern = self._pick_next()
         # the autopilot, stopped by pause_change
         self.walk = Walk()
+        # DJ mode: two decks, each a run on its own clock, and the crossfader from the first (0) to
+        # the second (1); the run on show is the deck the crossfader favours
+        self.decks: list[Deck] | None = None
+        self.crossfader = 0.0
+        self._autopilot_paused = pause_change  # the walk's pause as Performance found it
+        # what the X-Touch's knobs are on, as it last said: the feature's index and the page of 8
+        self.knob_focus: tuple[int, int] | None = None
+        self.help = False  # the DJ page's help screen, shown or not
+        self.aim = 0  # in Performance, the deck the X-Touch's knobs drive
+        self.bank = 0  # in Performance, what the knobs hold: 0 the pattern's core, 1 the layers
+        self.sync_asked = -math.inf  # when a deck control was touched in autopilot, on the frames' clock
         self.change: Change | None = None
         self.frame: list[WRGB] | None = None
         self.glide_from: list[WRGB] | None = None
@@ -161,6 +290,98 @@ class Blender:
     @property
     def transitioning(self) -> bool:
         return self.change is not None
+
+    @property
+    def dj(self) -> bool:
+        return self.decks is not None
+
+    def _favoured(self) -> int:
+        return 1 if self.crossfader > 0.5 else 0
+
+    def start_dj(self, crossfader: float=0.0, pitches: tuple[float, float]=(1.0, 1.0)):
+        """DJ mode, Performance: the run on show on the first deck and the next pattern on the second,
+        the crossfader and the pitches where the controller has them; a change running lands at once.
+        The walk pauses, so nothing moves under the performer's hands, until it's turned on; leaving
+        puts it back as it was."""
+        if self.decks is not None:
+            return
+        self._autopilot_paused = self.pause_change
+        self.pause_change = True
+        if self.change is not None:
+            self.run = self.change.run
+            self.change = None
+        other = self.next_pattern
+        if other is self.pattern:
+            other = self._pick_next()
+        other.randomize()
+        self.decks = [Deck(self.run), Deck(Run(other, self._t))]
+        for deck, pitch in zip(self.decks, pitches):
+            deck.pitch = pitch
+        self.crossfader = crossfader
+        for deck in self.decks:
+            self._drive(deck.run)
+        self.run = self.decks[self._favoured()].run
+        self.aim = self._favoured()  # the deck the X-Touch's knobs drive
+        self.next_pattern = self._pick_next()
+
+    def _drive(self, run: Run):
+        """The run's shared layers on the knobs, begun from what the autopilot shows of them now."""
+        t = self._t - run.start
+        hue = getv(self._blend_func, self._t - self._init_t) + self.hue_shift
+        run.drive = Drive(run.pattern, t, hue)
+        self._spin_by_hand(run, run.drive)
+        run.drive.take_core(run.pattern)
+
+    def _undrive(self, run: Run):
+        """The run's pattern its own again: its core's controls and its spin."""
+        if run.drive is not None:
+            run.drive.give_core_back(run.pattern)
+        self._spin_by_hand(run, None)
+
+    @staticmethod
+    def _spin_by_hand(run: Run, drive: Drive | None):
+        """The patterns that build Spin into their shapes take the hand's angle, or their own again."""
+        from control import SpinFeature
+        from param import Live
+        spins = [f for f in run.pattern.features if isinstance(f, SpinFeature)]
+        for spin in spins:
+            spin.driven = Live(lambda _: drive.angle) if drive is not None else None
+        if spins:
+            run.pattern.update(set_dirty=False)
+
+    def stop_dj(self):
+        """Back to the walk's one run: the deck the crossfader favours, at its clock as it stands."""
+        if self.decks is None:
+            return
+        self.run = self.decks[self._favoured()].run
+        for deck in self.decks:
+            self._undrive(deck.run)
+        self.run.drive = None  # its pattern's own controls again
+        self.decks = None
+        self.pause_change = self._autopilot_paused
+        self.glide()
+
+    def load(self, deck: int, pattern: WiredPattern):
+        """The pattern onto a deck, freshly randomized from its start; not the other deck's, which
+        shares its controls. Gliding there if it's the deck on show."""
+        if self.decks is None or pattern is self.decks[1 - deck].run.pattern:
+            return
+        if not pattern.configured:
+            pattern.randomize()
+        self.walk.pins.clear()
+        self._undrive(self.decks[deck].run)
+        self.decks[deck].run = Run(pattern, self._t)
+        self._drive(self.decks[deck].run)
+        self.fit_bank()
+        if deck == self._favoured():
+            self.run = self.decks[deck].run
+            self.glide()
+
+    def fit_bank(self):
+        """Back to Core if the aimed deck's pattern has no Core 2."""
+        drive = self.decks[self.aim].run.drive if self.decks is not None else None
+        if drive is not None and self.bank >= len(drive.banks()):
+            self.bank = 0
 
     def _pick_next(self) -> WiredPattern:
         choice = random.choice([p for p in self.patterns if p.name != self.pattern.name])
@@ -278,9 +499,10 @@ class Blender:
             if pattern.grain == "raw":
                 run.sparkles.clear()
             else:
-                run.sparkles = {i: lit for i, lit in run.sparkles.items() if t - lit < 2 * self.sparkle_roll}
+                # by its age either way, as a deck played backwards comes to it from after
+                run.sparkles = {i: lit for i, lit in run.sparkles.items() if abs(t - lit) < 2 * self.sparkle_roll}
             count = len(self.pixels)
-            share = getv(pattern.sparkles, t)
+            share = run.driven["sparkles"] if run.drive is not None else getv(pattern.sparkles, t)
             if sound is not None and self.links["sparkles"]:
                 # the highs make more of them, and each band's sit at its height: bass on the wide base,
                 # treble at the narrow top
@@ -317,7 +539,7 @@ class Blender:
             return 0.0
         if run.pattern.grain == "raw":
             return 1.0
-        age = min(1.0, (t - lit) / (2 * self.sparkle_roll))
+        age = min(1.0, abs(t - lit) / (2 * self.sparkle_roll))
         fade = math.sin(math.pi * age) ** 2
         feel = self.feel
         if feel is not None:
@@ -328,21 +550,30 @@ class Blender:
     def _render(self, run: Run, now: float) -> list[WRGB]:
         pattern = run.pattern
         t = now - run.start
+        if run.drive is not None:
+            run.driven = run.drive.step(now)
         self._spawn(run, t)
         clock = now - self._init_t
-        blend_h = getv(self._blend_func, clock) + self.hue_shift
         spread_h = getv(pattern.spread, t)
-        spin = getv(pattern.spin, t)
         spiral = getv(pattern.spiral, t)
         topologies = [topology(t) for topology in pattern.topologies]
         streamers = [(streamer, *streamer.place(t)) for streamer in run.streamers]
         smooth = pattern.grain != "raw"
-        effects = {
-            "flash": getv(pattern.flash, t),
-            "flicker": getv(pattern.flicker, t),
-            "flitter": getv(pattern.flitter, t),
-            "flux": getv(pattern.flux, t),
-        }
+        if run.drive is not None:
+            # Performance: the knobs' values in place of the layers' curves
+            driven = run.driven
+            blend_h = driven["hue"]
+            spin = driven["spin"]
+            effects = {name: driven[name] for name in ("flash", "flicker", "flitter", "flux")}
+        else:
+            blend_h = getv(self._blend_func, clock) + self.hue_shift
+            spin = getv(pattern.spin, t)
+            effects = {
+                "flash": getv(pattern.flash, t),
+                "flicker": getv(pattern.flicker, t),
+                "flitter": getv(pattern.flitter, t),
+                "flux": getv(pattern.flux, t),
+            }
 
         # the frame's beats while the music's tempo is sure, else one a second
         pattern.base_color.frame(self.dt * (self.sound.bpm / 60 if self.beating else 1), self.dt)
@@ -443,6 +674,12 @@ class Blender:
 
     @property
     def pattern_name(self) -> str:
+        if self.decks is not None:
+            a, b = self.decks
+            at = round(self.crossfader * 10)
+            fader = "-" * at + "|" + "-" * (10 - at)
+            return (f"{a.run.pattern.name} {a.speed:+.2f}x [{fader}] "
+                    f"{b.run.pattern.name} {b.speed:+.2f}x  {self.mark}")
         if self.change is not None:
             return f"{self.pattern.name}->{self.change.run.pattern.name}"
         else:
@@ -466,6 +703,11 @@ class Blender:
         automatic change in drive does from the bar line it starts on."""
         if next is not None:
             self.next_pattern = self.patterns[next]
+        if self.decks is not None:
+            # in DJ mode, a change is a load onto the deck the crossfader leaves out, ready to bring in
+            self.load(1 - self._favoured(), self.next_pattern)
+            self.next_pattern = self._pick_next()
+            return
         self.next_pattern.randomize()
         self.walk.pins.clear()
         source: Run | list[WRGB] = self.run
@@ -509,7 +751,9 @@ class Blender:
             self.walk.pins.clear()
             self.walk.last_step = t
 
-        if self.change is None:
+        if self.decks is not None:
+            frame = self._render_decks(t)
+        elif self.change is None:
             frame = self._render(self.run, t)
         else:
             change = self.change
@@ -529,6 +773,34 @@ class Blender:
                 frame = self._mix(self.glide_from, frame, progress)
 
         self.frame = frame
+        return frame
+
+    def _render_decks(self, t: float) -> list[WRGB]:
+        """DJ mode's frame: each deck's clock moved on, the run on show the favoured deck's, and the
+        two crossfaded, only the one rendered at either end."""
+        for deck in self.decks:
+            deck.advance(t, self.dt, self.sparkle_roll, self.streamer_delay)
+            if deck.run.drive is not None:
+                # the hands fall back on a deck out of sight too, as its pads' lights show
+                deck.run.driven = deck.run.drive.step(t)
+        self.run = self.decks[self._favoured()].run
+        a, b = self.decks
+        if self.crossfader <= 0.0:
+            return self._deck_frame(a, t)
+        if self.crossfader >= 1.0:
+            return self._deck_frame(b, t)
+        return self._mix(self._deck_frame(a, t), self._deck_frame(b, t), self.crossfader)
+
+    def _deck_frame(self, deck: Deck, now: float) -> list[WRGB]:
+        """The deck's frame: from its tape where its clock has been back over what it played, else live,
+        and recorded."""
+        tape = deck.tape
+        tape.check(deck.run)
+        t = now - deck.run.start
+        if tape.covers(t):
+            return tape.at(t)
+        frame = self._render(deck.run, now)
+        tape.record(t, frame)
         return frame
 
     def write(self, frame: list[WRGB]):

@@ -19,6 +19,8 @@ from wire import frame_message, layout_message, remote_state
 
 PORT = 8016
 DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "dist")
+# the DJ page: one file, no build
+DJ_PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pages", "dj.html")
 REMOTE = "/ws?remote"
 TIME_EVERY = 0.25
 
@@ -107,11 +109,16 @@ class Server:
         path = request.path.split("?")[0]
         if path == "/ws":
             return None
+        if path.rstrip("/") == "/dj":
+            return self._file(connection, DJ_PAGE)
         file = os.path.normpath(os.path.join(self.dist, path.lstrip("/") or "index.html"))
         if os.path.isdir(file):
             file = os.path.join(file, "index.html")  # /remote
         if not file.startswith(self.dist + os.sep) or not os.path.isfile(file):
             return connection.respond(404, "Not found (pnpm build makes the page)\n")
+        return self._file(connection, file)
+
+    def _file(self, connection: ServerConnection, file: str) -> Response:
         with open(file, "rb") as f:
             body = f.read()
         headers = Headers([

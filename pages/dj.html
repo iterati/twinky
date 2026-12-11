@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>twinky</title>
+<style>
+  :root {
+    --bg: #06070b;
+    --panel: #0d1017;
+    --key: #171c27;
+    --line: #262e3f;
+    --text: #eef1f7;
+    --dim: #8a93a6;
+    --faint: #4d5567;
+    --a: #3cc8ff;
+    --b: #ff4fa8;
+    --amber: #ffb43a;
+    --hot: #ffd23f;
+    --good: #6be675;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; gap: 1vh; padding: 1.2vh 1.6vw; }
+
+  /* the top line: what twinky is doing, in words */
+  header { display: grid; grid-template-columns: auto 1fr auto; gap: 2vw; align-items: center; }
+  header h1 { margin: 0; font-size: 2vh; letter-spacing: 0.4em; color: var(--dim); font-weight: 600; }
+  #doing { font-size: 2.3vh; }
+  #doing b { color: var(--hot); font-weight: 700; }
+  header .right { display: flex; gap: 1.2vw; align-items: center; font-size: 1.6vh; color: var(--dim); }
+  #status.live { color: var(--good); }
+  #helpButton { font: inherit; font-size: 1.8vh; font-weight: 700; color: var(--bg); background: var(--amber);
+    border: 0; border-radius: 1vh; padding: 0.6vh 1vw; cursor: pointer; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1.4vh; padding: 1.2vh 1.2vw;
+    min-height: 0; }
+  .panel-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.8vh; }
+  .panel-title h2 { margin: 0; font-size: 1.6vh; letter-spacing: 0.3em; color: var(--dim); }
+  .panel-title p { margin: 0; font-size: 1.6vh; color: var(--dim); }
+
+  /* a control: its name on the hardware, what it does, and what it's at now */
+  .ctl { display: flex; flex-direction: column; gap: 0.25vh; min-width: 0; }
+  .ctl .hw { font-size: 1.2vh; letter-spacing: 0.15em; color: var(--faint); font-weight: 700; }
+  .ctl .does { font-size: 1.75vh; color: var(--text); font-weight: 600; }
+  .ctl .now { font-size: 1.55vh; color: var(--dim); }
+  .ctl .now em { color: var(--hot); font-style: normal; font-weight: 700; }
+
+  .key { display: flex; flex-direction: column; justify-content: center; gap: 0.2vh; min-width: 0;
+    padding: 0.7vh 0.6vw; border-radius: 0.8vh; background: var(--key); border: 1px solid var(--line);
+    transition: background 0.15s, box-shadow 0.15s; }
+  .key .hw { font-size: 1.15vh; letter-spacing: 0.12em; color: var(--faint); font-weight: 700; }
+  .key .does { font-size: 1.6vh; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key .now { font-size: 1.35vh; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key.lit { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 1.4vh rgba(255,180,58,0.5); }
+  .key.lit .hw, .key.lit .does, .key.lit .now { color: #1b1204; }
+  .key.idle { opacity: 0.4; }
+  .key.pinned { outline: 2px dashed var(--amber); outline-offset: 2px; }
+
+  main { display: grid; grid-template-rows: 1.15fr 1fr; gap: 1vh; min-height: 0; }
+
+  /* the DJ2GO2: deck A, the middle, deck B, as the controller is laid out */
+  #dj { display: grid; grid-template-columns: 1fr 0.9fr 1fr; gap: 1.2vw; }
+  .deck { display: grid; grid-template-columns: auto 1fr; gap: 1vw; min-height: 0; }
+  #deckB { grid-template-columns: 1fr auto; }
+  #deckB .pitch { order: 2; }
+  .deck .body { display: flex; flex-direction: column; gap: 0.8vh; min-width: 0; }
+  .deck .name { font-size: 2.4vh; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #deckA .name, #deckA .speed { color: var(--a); }
+  #deckB .name, #deckB .speed { color: var(--b); }
+  .deck .jog { display: grid; grid-template-columns: auto 1fr; gap: 0.8vw; align-items: center; }
+  .deck .jog canvas { width: 13vh; height: 13vh; }
+  .deck .speed { font-size: 3.8vh; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .deck .meter { position: relative; height: 1vh; background: var(--key); border-radius: 1vh; margin: 0.3vh 0; }
+  .deck .meter .zero { position: absolute; left: 50%; top: -0.4vh; bottom: -0.4vh; width: 2px; background: var(--dim); }
+  .deck .meter .bar { position: absolute; top: 0; bottom: 0; border-radius: 1vh; }
+  .deck .meter .base { position: absolute; top: -0.5vh; bottom: -0.5vh; width: 3px; background: #fff; }
+  .deck .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5vw; }
+  .deck .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4vw; }
+  #deckA .key.lit { background: var(--a); border-color: var(--a); box-shadow: 0 0 1.4vh rgba(60,200,255,0.5); }
+  #deckB .key.lit { background: var(--b); border-color: var(--b); box-shadow: 0 0 1.4vh rgba(255,79,168,0.5); }
+  .pitch { display: flex; flex-direction: column; align-items: center; gap: 0.5vh; width: 6vw; }
+  .pitch .rail { position: relative; flex: 1; width: 0.9vw; background: var(--key); border: 1px solid var(--line);
+    border-radius: 1vh; min-height: 8vh; }
+  .pitch .mid { position: absolute; left: -0.6vw; right: -0.6vw; top: 50%; height: 1px; background: var(--dim); }
+  .pitch .cap { position: absolute; left: 50%; width: 2.2vw; height: 1.8vh; transform: translate(-50%, -50%);
+    background: #f4f6fb; border-radius: 0.3vh; }
+  .pitch .ctl { text-align: center; }
+
+  .middle { display: flex; flex-direction: column; gap: 0.8vh; min-height: 0; }
+  .middle .loads { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5vw; }
+  #tree { flex: 1; width: 100%; min-height: 0; border-radius: 1vh; background: #030305; }
+  .xfade .track { position: relative; height: 1vh; border-radius: 1vh; margin: 1.2vh 0.8vw 0.6vh;
+    background: linear-gradient(90deg, var(--a), #2a2f3c 50%, var(--b)); }
+  .xfade .cap { position: absolute; top: 50%; width: 1.6vw; height: 3vh; transform: translate(-50%, -50%);
+    background: #f4f6fb; border-radius: 0.4vh; box-shadow: 0 0 1.5vh rgba(255,255,255,0.35); }
+  .xfade .ctl { text-align: center; }
+
+  /* the X-Touch Mini, laid out as it is */
+  #xtouch { display: grid; grid-template-columns: repeat(8, 1fr) 8.5vw; grid-template-rows: auto auto auto auto;
+    column-gap: 0.6vw; row-gap: 0.7vh; }
+  #xtouch .panel-title { grid-column: 1 / 10; }
+  .knob { display: flex; flex-direction: column; align-items: center; gap: 0.15vh; min-width: 0; }
+  .knob canvas { width: 5.2vh; height: 5.2vh; }
+  .knob .hw { font-size: 1.15vh; letter-spacing: 0.12em; color: var(--faint); font-weight: 700; }
+  .knob .k-name { font-size: 1.45vh; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .knob .k-opt { font-size: 1.75vh; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .knob.empty { opacity: 0.2; }
+  .knob.disabled { opacity: 0.3; }
+  .knob.disabled .k-opt { font-style: italic; }
+  .knob.flash .k-opt { color: var(--hot); }
+  .row-label { grid-column: 1 / 9; font-size: 1.3vh; color: var(--faint); letter-spacing: 0.15em; margin-top: 0.3vh; }
+  #xtouch .side { grid-column: 9; grid-row: 2 / 7; display: flex; flex-direction: column; gap: 0.6vh; }
+  #xtouch .side .pitch { width: auto; flex: 1; }
+
+  /* the help screen */
+  #help { position: fixed; inset: 0; background: rgba(4, 5, 9, 0.96); display: none; padding: 3vh 4vw;
+    overflow: auto; z-index: 10; }
+  #help.open { display: block; }
+  #help h2 { margin: 0 0 0.6vh; font-size: 3.2vh; }
+  #help .lead { color: var(--dim); font-size: 1.9vh; margin: 0 0 2.4vh; }
+  #help .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vw; }
+  #help .card { background: var(--panel); border: 1px solid var(--line); border-radius: 1.4vh; padding: 1.6vh 1.4vw; }
+  #help .card h3 { margin: 0 0 1vh; font-size: 2.2vh; color: var(--hot); }
+  #help .card p { margin: 0 0 1vh; font-size: 1.75vh; line-height: 1.45; color: #cfd5e2; }
+  #help dl { display: grid; grid-template-columns: auto 1fr; gap: 0.6vh 1vw; margin: 0; font-size: 1.7vh; }
+  #help dt { font-weight: 700; color: var(--text); white-space: nowrap; }
+  #help dd { margin: 0; color: #cfd5e2; }
+  #help .close { margin-top: 2vh; color: var(--dim); font-size: 1.7vh; }
+  #askSync { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 20;
+    background: var(--amber); color: var(--bg); font-weight: 800; font-size: 6vh; padding: 3vh 5vh;
+    border-radius: 2vh; box-shadow: 0 0 6vh rgba(255,180,58,0.6); text-align: center; display: none; }
+  #askSync small { display: block; font-size: 2.4vh; font-weight: 600; margin-top: 1vh; }
+  #askSync.on { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TWINKY</h1>
+  <div id="doing">connecting…</div>
+  <div class="right"><span id="status">connecting…</span><button id="helpButton">? HELP</button></div>
+</header>
+
+<div id="askSync">Press Sync to perform<small>In autopilot the decks wait for Sync, so a bump can't take over the tree</small></div>
+<main>
+  <section class="panel" id="dj">
+    <div class="deck" id="deckA"></div>
+    <div class="middle">
+      <div class="panel-title"><h2>DJ2GO2</h2><p id="djHint"></p></div>
+      <div class="loads"></div>
+      <canvas id="tree"></canvas>
+      <div class="xfade">
+        <div class="track"><div class="cap" id="xcap"></div></div>
+        <div class="ctl"><span class="hw">CROSSFADER</span><span class="does">blend deck A ↔ deck B</span>
+          <span class="now" id="xnow"></span></div>
+      </div>
+    </div>
+    <div class="deck" id="deckB"></div>
+  </section>
+
+  <section class="panel" id="xtouch"></section>
+</main>
+
+<section id="help">
+  <h2>How to play the tree</h2>
+  <p class="lead">Press PFL on the DJ2GO2, H on a keyboard, or click anywhere to close.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Patterns, features, controls</h3>
+      <p>The tree always plays a <b>pattern</b>. A pattern is built from <b>features</b>: its colours,
+        its motion, its sparkles, flashes and so on. Each feature has <b>controls</b>, each set to one
+        of a few options.</p>
+      <p>The X-Touch shows one feature at a time: pick it on the <b>top row</b>, then turn the
+        <b>knobs</b> to change its controls. Each knob's ring shows where it's set.</p>
+      <dl>
+        <dt>Knob</dt><dd>one option on or back; push for the next option</dd>
+        <dt>Top row</dt><dd>which feature the knobs change</dd>
+        <dt>Layer A / B</dt><dd>more knobs, for a feature with more than 8</dd>
+        <dt>■</dt><dd>save the pattern as it is; the walk then leaves it be</dd>
+        <dt>●</dt><dd>shuffle the chosen feature</dd>
+        <dt>▶</dt><dd>change to a random pattern</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>The walk: the autopilot</h3>
+      <p>While the walk is on, every so often it moves one control a step, so the look drifts on its
+        own. Now and then it shuffles a whole feature, and rarely it changes the pattern.</p>
+      <dl>
+        <dt>MC</dt><dd>walk on or paused (lit: on)</dd>
+        <dt>Fader</dt><dd>how often it steps: every 10 s at the bottom, every 1 s at the top</dd>
+        <dt>2nd</dt><dd>stay: never change the pattern, only its controls</dd>
+        <dt>LOOP</dt><dd>pin the chosen feature, so the walk leaves it alone</dd>
+        <dt>◀◀</dt><dd>back: undo the walk's last step</dd>
+        <dt>▶▶</dt><dd>nudge: one step now</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Performance: two decks</h3>
+      <p>Press <b>Sync</b> and the tree plays <b>two patterns at once</b>, one on each deck, each on its
+        own clock. The <b>crossfader</b> blends them. The walk pauses (MC turns it back on). Sync again
+        goes back to the autopilot as you left it.</p>
+      <p>The X-Touch's knobs <b>drive</b> one deck, whichever Layer A or B aims them at. Its top row
+        picks what they hold: <b>1 Core</b>, the pattern's own values across their whole range (a
+        period as a speed, all the way down still), set and staying, with knob 8 turning the tree by
+        hand, and <b>3 Core 2</b> for a pattern with more than seven; or <b>2 Layers</b>, like jog wheels: how fast you turn is what the
+        tree does, and let go, it falls back. Flux, Flicker, Flash and Sparkles pump up turned on, or
+        dip under where they rest turned back; Spin throws the tree round and slows like a record; Hue
+        swings the colour and glides to a stop. Release sets how long the fall back takes. Hold a
+        knob's push and turn to set where it rests; tap the push to put it back. Greyed knobs do
+        nothing in this pattern. The <b>pads</b> hit the deck: 1 flash, 2 flicker, 3 sparkles, 4 hue.</p>
+      <dl>
+        <dt>Jog wheel</dt><dd>spin it on to speed the deck up, back to slow it and run it backwards;
+          let go and it eases back</dd>
+        <dt>Hand on top</dt><dd>stops the deck: it moves only as your hand turns the wheel (scratch)</dd>
+        <dt>Pitch</dt><dd>the deck's own speed: middle 1×, down to 4×, up to ¼×</dd>
+        <dt>Play</dt><dd>play or pause the deck</dd>
+        <dt>Cue</dt><dd>run the deck backwards</dd>
+        <dt>Sync</dt><dd>Performance on or off</dd>
+        <dt>Without Sync</dt><dd>pads: random pattern, shuffle, walk / pause, nudge; pitch: the walk's
+          pace; Load: random pattern</dd>
+        <dt>Load 1 / 2</dt><dd>a new pattern onto that deck</dd>
+        <dt>PFL</dt><dd>this help (lit: the deck the knobs drive)</dd>
+        <dt>Layer A / B</dt><dd>on the X-Touch: the knobs on deck A or B</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="close">On the computer: d in the TUI starts or ends Performance; space pauses the walk; q quits.</p>
+</section>
+
+<script>
+"use strict";
+// twinky's page for a screen beside the tree: both controllers laid out as they are, every control
+// labelled with what it does and what it's at, lit as the real ones are, the tree small in the
+// middle, and a help screen. Two sockets: /ws for the layout and the frames, /ws?remote for the state.
+
+let layout = [];
+// a script error says so in the status line, rather than leaving the page stuck
+addEventListener("error", (e) => {
+  document.getElementById("doing").textContent = `page error: ${e.message} (line ${e.lineno})`;
+});
+let colors = null;
+let state = null;
+let lastFrame = 0;
+let helpLocal = location.hash === "#help";  // the help opened here, by a key, a click or /dj#help
+
+// While twinky is down the page waits with plain page requests, not sockets: the browser throttles a
+// page whose sockets keep failing, and makes it wait long after twinky is back. When twinky answers,
+// the page reloads, so it opens each socket once and has any new version of itself.
+let waiting = false;
+async function waitForTwinky() {
+  if (waiting) return;
+  waiting = true;
+  document.getElementById("status").textContent = "waiting for twinky…";
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 1500));
+    try {
+      const reply = await fetch(location.pathname, {cache: "no-store"});
+      if (reply.ok) { location.reload(); return; }
+    } catch (e) { /* still down */ }
+  }
+}
+
+function open(path, onMessage) {
+  const ws = new WebSocket(`ws://${location.host}${path}`);
+  ws.binaryType = "arraybuffer";
+  ws.onmessage = onMessage;
+  ws.onclose = waitForTwinky;
+}
+open("/ws", (e) => {
+  if (typeof e.data === "string") {
+    const m = JSON.parse(e.data);
+    if (m.layout) layout = m.layout;
+  } else {
+    colors = new Uint8Array(e.data, 4);
+    lastFrame = performance.now();
+  }
+});
+let helpRemote = false;
+open("/ws?remote", (e) => {
+  const m = JSON.parse(e.data);
+  if (!m.state) return;
+  if (state && m.state.help !== helpRemote) helpLocal = m.state.help;  // PFL pressed: follow it
+  helpRemote = m.state.help;
+  state = m.state;
+  render();
+});
+
+const help = document.getElementById("help");
+function showHelp() { help.classList.toggle("open", helpLocal); }
+document.getElementById("helpButton").onclick = (e) => { e.stopPropagation(); helpLocal = !helpLocal; showHelp(); };
+help.onclick = () => { helpLocal = false; showHelp(); };
+showHelp();
+addEventListener("keydown", (e) => {
+  if (e.key === "h" || e.key === "H" || e.key === "?") { helpLocal = !helpLocal; showHelp(); }
+  if (e.key === "Escape") { helpLocal = false; showHelp(); }
+});
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const key = (hw, does, now = "", cls = "") =>
+  `<div class="key ${cls}"><span class="hw">${esc(hw)}</span><span class="does">${esc(does)}</span>` +
+  (now ? `<span class="now">${esc(now)}</span>` : "") + `</div>`;
+const ctl = (hw, does, now = "") =>
+  `<div class="ctl"><span class="hw">${esc(hw)}</span><span class="does">${esc(does)}</span>` +
+  `<span class="now">${now}</span></div>`;
+const fmtSpeed = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}×`;
+
+// ---- the DJ2GO2
+const deckEls = [document.getElementById("deckA"), document.getElementById("deckB")];
+const platter = [{angle: 0, speed: 0}, {angle: 0, speed: 0}];
+deckEls.forEach((el, i) => {
+  el.innerHTML =
+    `<div class="pitch"><div class="rail"><div class="mid"></div><div class="cap"></div></div>` +
+      ctl("PITCH", "deck speed", "") + `</div>` +
+    `<div class="body">` +
+      `<div class="name"></div>` +
+      `<div class="jog"><canvas width="300" height="300"></canvas><div>` +
+        `<div class="speed"></div>` +
+        `<div class="meter"><div class="zero"></div><div class="bar"></div><div class="base"></div></div>` +
+        ctl("JOG WHEEL", "spin: faster · back: slower → reverse", "hand on top: hold & scratch") +
+      `</div></div>` +
+      `<div class="pads"></div>` +
+      `<div class="buttons"></div>` +
+    `</div>`;
+});
+
+// the speed meter: −8× to +8×, logarithmic-ish so 1× sits well out from the middle
+const meterAt = (v) => 50 + 50 * Math.sign(v) * Math.log1p(Math.abs(v)) / Math.log1p(8);
+
+function renderDeck(i) {
+  const el = deckEls[i];
+  const dj = state.dj;
+  const d = dj ? dj.decks[i] : null;
+  const color = i === 0 ? "var(--a)" : "var(--b)";
+  el.style.opacity = d ? (i === 0 ? 1 - dj.crossfader * 0.55 : 0.45 + dj.crossfader * 0.55) : 0.55;
+  el.querySelector(".name").textContent = `${i === 0 ? "A" : "B"} · ${d ? d.pattern : "empty"}`;
+  let speed = "—";
+  if (d) speed = d.touched && Math.abs(d.speed) < 0.01 ? "HELD" : !d.playing && Math.abs(d.speed) < 0.01 ? "PAUSED" : fmtSpeed(d.speed);
+  el.querySelector(".speed").textContent = speed;
+  const bar = el.querySelector(".meter .bar"), base = el.querySelector(".meter .base");
+  const v = d ? d.speed : 0, b = d ? d.base : 0;
+  bar.style.left = `${Math.min(50, meterAt(v))}%`;
+  bar.style.width = `${Math.abs(meterAt(v) - 50)}%`;
+  bar.style.background = color;
+  base.style.left = `${meterAt(b)}%`;
+  base.style.display = d ? "" : "none";
+  platter[i].speed = v;
+  // the pitch fader: down is faster, as on the controller
+  const pitch = d ? d.pitch : 1;
+  const share = 0.5 + 0.5 * Math.log(pitch) / Math.log(4);
+  el.querySelector(".pitch .cap").style.top = `${share * 100}%`;
+  // in autopilot the pitch faders are the walk's pace, and the pads play the walk
+  el.querySelector(".pitch .now").innerHTML = d ? `<em>${pitch.toFixed(2)}×</em>`
+    : `walk pace<br><em>${esc(state.pace)}</em>`;
+  const pads = dj ? ["hit: flash", "hit: flicker", "hit: sparkles", "hit: hue"]
+    : ["random pattern", "shuffle a feature", "walk / pause", "nudge: step now"];
+  el.querySelector(".pads").innerHTML = pads.map((what, n) => key(`PAD ${n + 1}`, what,
+    !dj && n === 2 ? (state.paused ? "paused" : "walking") : "", !dj && n === 2 && !state.paused ? "lit" : "")).join("");
+  el.querySelector(".buttons").innerHTML =
+    key("PLAY", "play / pause", d ? (d.playing ? "playing" : "paused") : "", d && d.playing ? "lit" : "") +
+    key("CUE", "run backwards", d && d.reverse ? "backwards" : "", d && d.reverse ? "lit" : "") +
+    key("SYNC", dj ? "back to autopilot" : "start performance", dj ? "performing" : "", dj ? "lit" : "");
+}
+
+function renderMiddle() {
+  const dj = state.dj;
+  document.getElementById("djHint").textContent = dj ? "Performance" : "autopilot · press Sync for Performance";
+  const favoured = dj && state.knobs && state.knobs.drive ? state.knobs.aim : -1;  // the deck the knobs drive
+  document.querySelector("#dj .loads").innerHTML =
+    (dj ? key("LOAD 1", "new pattern → A") + key("LOAD 2", "new pattern → B")
+      : key("LOAD 1", "random pattern") + key("LOAD 2", "random pattern")) +
+    key("PFL A", "help screen", favoured === 0 ? "knobs on A" : "", favoured === 0 ? "lit" : "") +
+    key("PFL B", "help screen", favoured === 1 ? "knobs on B" : "", favoured === 1 ? "lit" : "");
+  const x = dj ? dj.crossfader : 0;
+  document.getElementById("xcap").style.left = `${x * 100}%`;
+  document.getElementById("xnow").innerHTML = dj
+    ? `A <em>${Math.round((1 - x) * 100)}%</em> · B <em>${Math.round(x * 100)}%</em>`
+    : "showing one pattern";
+}
+
+// ---- the X-Touch Mini
+const xtouch = document.getElementById("xtouch");
+let knobShares = [];
+let knobOptions = [];
+xtouch.innerHTML =
+  `<div class="panel-title"><h2>X-TOUCH MINI</h2><p id="xHint"></p></div>` +
+  Array.from({length: 8}, (_, i) => `<div class="knob" style="grid-row:2;grid-column:${i + 1}">` +
+    `<span class="hw">KNOB ${i + 1}</span><canvas width="110" height="110"></canvas>` +
+    `<div class="k-name"></div><div class="k-opt"></div></div>`).join("") +
+  `<div class="row-label" style="grid-row:3">TOP ROW · CHOOSE WHICH FEATURE THE KNOBS CHANGE</div>` +
+  Array.from({length: 8}, (_, i) => `<div class="top-key" style="grid-row:4;grid-column:${i + 1}"></div>`).join("") +
+  `<div class="row-label" style="grid-row:5">BOTTOM ROW · THE WALK (AUTOPILOT) AND THE PATTERN</div>` +
+  Array.from({length: 8}, (_, i) => `<div class="bottom-key" style="grid-row:6;grid-column:${i + 1}"></div>`).join("") +
+  `<div class="side"><div class="pitch"><div class="rail"><div class="cap"></div></div>` +
+    ctl("FADER", "walk pace", "") + `</div>` +
+    `<div class="layer-a"></div><div class="layer-b"></div></div>`;
+
+function paceShare(pace) {
+  // the fader's place for a pace in seconds: 10 s at the bottom, 1 s at the top
+  const s = parseFloat(pace);
+  if (!String(pace).endsWith("s") || isNaN(s)) return null;
+  return Math.log(10 / Math.min(10, Math.max(1, s))) / Math.log(10);
+}
+
+function renderXTouch() {
+  const k = state.knobs;
+  const walk = state.walk;
+  document.getElementById("xHint").textContent = !k ? "not connected"
+    : k.drive && k.bank === 0 ? `knobs on ${k.feature} · turn: set it · tap the push: back as it came in`
+    : k.drive ? `knobs on ${k.feature} · turn: throw it · hold the push and turn: where it rests · tap: back`
+    : `knobs on: ${k.feature}${k.pages > 1 ? ` · page ${k.page + 1} of ${k.pages}` : ""}`;
+  const knobs = xtouch.querySelectorAll(".knob");
+  for (let i = 0; i < 8; i++) {
+    const el = knobs[i];
+    const knob = k ? k.knobs[i] : null;
+    el.classList.toggle("empty", !knob);
+    el.classList.toggle("disabled", !!(knob && knob.disabled));
+    el.querySelector(".k-name").textContent = knob ? knob.name : "—";
+    el.querySelector(".k-opt").textContent = knob ? knob.option : "";
+    if (knob && knobOptions[i] !== undefined && knobOptions[i] !== knob.option) {
+      el.classList.add("flash");
+      clearTimeout(el._flash);
+      el._flash = setTimeout(() => el.classList.remove("flash"), 450);
+    }
+    knobOptions[i] = knob ? knob.option : undefined;
+    knobShares[i] = knob ? knob.share : null;
+  }
+  const features = k ? k.features : [];
+  xtouch.querySelectorAll(".top-key").forEach((el, i) => {
+    if (i >= features.length) { el.innerHTML = key(`${i + 1}`, "—", "", "idle"); return; }
+    const pinned = !k.drive && walk.pins.includes(i);
+    el.innerHTML = key(`${i + 1}`, features[i], pinned ? "pinned" : i === k.selected ? "on the knobs" : "",
+      `${i === k.selected ? "lit" : ""} ${pinned ? "pinned" : ""}`);
+  });
+  const pinned = k && walk.pins.includes(k.selected);
+  const saved = state.mark === "!";
+  const bottom = [
+    ["MC", "walk on / pause", state.paused ? "paused" : "walking", !state.paused],
+    ["2ND", "stay on pattern", walk.stay ? "staying" : "", walk.stay],
+    ["◀◀", "back: undo a step", walk.back ? "can undo" : "nothing to undo", walk.back],
+    ["▶▶", "nudge: step now", "", false],
+    ["LOOP", "pin this feature", pinned ? "pinned" : "", pinned],
+    k && k.drive ? ["■", "—", "", false] : ["■", "save pattern", saved ? "saved" : "not saved", saved],
+    k && k.drive ? ["▶", `random pattern → deck ${"AB"[k.aim]}`, "", false]
+      : ["▶", "random pattern", state.to ? `→ ${state.to}` : "", !!state.to],
+    k && k.drive ? ["●", `shuffle deck ${"AB"[k.aim]}'s core`, "", false] : ["●", "shuffle feature", "", false],
+  ];
+  xtouch.querySelectorAll(".bottom-key").forEach((el, i) => {
+    const [hw, does, now, lit] = bottom[i];
+    el.innerHTML = key(hw, does, now, lit ? "lit" : "");
+  });
+  const share = paceShare(state.pace);
+  const cap = xtouch.querySelector(".side .cap");
+  cap.style.display = share === null ? "none" : "";
+  if (share !== null) cap.style.top = `${(1 - share) * 100}%`;
+  xtouch.querySelector(".side .now").innerHTML = `step every <em>${esc(state.pace)}</em><br>up: 1 s · down: 10 s`;
+  if (k && k.drive) {
+    xtouch.querySelector(".layer-a").innerHTML = key("LAYER A", "knobs drive deck A", "", k.aim === 0 ? "lit" : "");
+    xtouch.querySelector(".layer-b").innerHTML = key("LAYER B", "knobs drive deck B", "", k.aim === 1 ? "lit" : "");
+    return;
+  }
+  xtouch.querySelector(".layer-a").innerHTML = key("LAYER A", "◀ knobs 1–8", "", k && k.page > 0 ? "lit" : "");
+  xtouch.querySelector(".layer-b").innerHTML = key("LAYER B", "knobs 9–16 ▶", "", k && k.page < k.pages - 1 ? "lit" : "");
+}
+
+function renderDoing() {
+  const dj = state.dj;
+  const walk = state.paused ? "the walk is <b>paused</b>" : `the walk steps every <b>${esc(state.pace)}</b>`;
+  const el = document.getElementById("doing");
+  if (dj) {
+    const [a, b] = dj.decks;
+    el.innerHTML = `Performance: <b>${esc(a.pattern)}</b> on A, <b>${esc(b.pattern)}</b> on B · ${walk}`;
+  } else {
+    el.innerHTML = `Playing <b>${esc(state.pattern)}</b> · ${walk}${state.to ? ` · changing to <b>${esc(state.to)}</b>` : ""}`;
+  }
+}
+
+function render() {
+  renderDoing();
+  renderDeck(0);
+  renderDeck(1);
+  renderMiddle();
+  document.getElementById("askSync").classList.toggle("on", !!state.ask_sync);
+  renderXTouch();
+  showHelp();
+}
+
+// ---- drawing, every animation frame
+const tree = document.getElementById("tree");
+const tctx = tree.getContext("2d");
+let spin = 0;
+let last = performance.now();
+
+function drawTree(dt) {
+  const w = tree.clientWidth * devicePixelRatio, h = tree.clientHeight * devicePixelRatio;
+  if (!w || !h) return;
+  if (tree.width !== w || tree.height !== h) { tree.width = w; tree.height = h; }
+  tctx.globalCompositeOperation = "source-over";
+  tctx.fillStyle = "rgba(3, 3, 5, 0.6)";
+  tctx.fillRect(0, 0, w, h);
+  if (!layout.length || !colors) return;
+  // held still, seen from the front, so the tree's own spin is what turns
+  const cos = Math.cos(spin), sin = Math.sin(spin);
+  const scale = Math.min(w * 0.8, h * 0.9);
+  const cx = w / 2, base = h * 0.95;
+  const size = Math.max(1.5, scale * 0.012);
+  tctx.globalCompositeOperation = "lighter";
+  const order = layout.map((p, i) => [p.x * sin + p.z * cos, i]).sort((a, b) => a[0] - b[0]);
+  for (const [depth, i] of order) {
+    const p = layout[i];
+    const o = i * 4;
+    const wv = colors[o], r = colors[o + 1] + wv, g = colors[o + 2] + wv, b = colors[o + 3] + wv;
+    const lum = r + g + b;
+    if (lum < 6) continue;
+    const near = 0.55 + 0.45 * (depth + 0.5);
+    const sx = cx + (p.x * cos - p.z * sin) * scale;
+    const sy = base - p.y * scale;
+    const rad = size * (0.7 + near) * (1 + Math.min(lum, 600) / 600);
+    const grad = tctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2.2);
+    const c = `${Math.min(255, r) | 0},${Math.min(255, g) | 0},${Math.min(255, b) | 0}`;
+    grad.addColorStop(0, `rgba(${c},${0.95 * near})`);
+    grad.addColorStop(0.35, `rgba(${c},${0.35 * near})`);
+    grad.addColorStop(1, `rgba(${c},0)`);
+    tctx.fillStyle = grad;
+    tctx.fillRect(sx - rad * 2.2, sy - rad * 2.2, rad * 4.4, rad * 4.4);
+  }
+}
+
+function drawPlatter(canvas, p, color, dt) {
+  const ctx = canvas.getContext("2d");
+  const s = canvas.width, c = s / 2;
+  p.angle += p.speed * dt * Math.PI * 1.2;
+  ctx.clearRect(0, 0, s, s);
+  ctx.save();
+  ctx.translate(c, c);
+  ctx.rotate(p.angle);
+  ctx.fillStyle = "#0b0d12";
+  ctx.beginPath(); ctx.arc(0, 0, s * 0.47, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  for (let r = s * 0.2; r < s * 0.46; r += s * 0.03) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, 0, s * 0.17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#06070b";
+  ctx.fillRect(-s * 0.015, -s * 0.46, s * 0.03, s * 0.28);
+  ctx.restore();
+  const glow = Math.min(1, Math.abs(p.speed) / 2);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.3 + 0.7 * glow;
+  ctx.lineWidth = s * 0.02;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = s * 0.06 * glow;
+  ctx.beginPath(); ctx.arc(c, c, s * 0.48, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+}
+
+function drawKnob(canvas, share) {
+  const ctx = canvas.getContext("2d");
+  const s = canvas.width, c = s / 2, r = s * 0.38;
+  ctx.clearRect(0, 0, s, s);
+  const from = Math.PI * 0.75, span = Math.PI * 1.5;
+  ctx.lineCap = "round";
+  ctx.lineWidth = s * 0.09;
+  ctx.strokeStyle = "#1f2533";
+  ctx.beginPath(); ctx.arc(c, c, r, from, from + span); ctx.stroke();
+  if (share === null || share === undefined) return;
+  ctx.strokeStyle = "#ffb43a";
+  ctx.shadowColor = "#ffb43a";
+  ctx.shadowBlur = s * 0.12;
+  ctx.beginPath(); ctx.arc(c, c, r, from, from + span * Math.max(0.001, share)); ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+const status = document.getElementById("status");
+const deckColors = ["#3cc8ff", "#ff4fa8"];
+const knobCanvases = xtouch.querySelectorAll(".knob canvas");
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  drawTree(dt);
+  deckEls.forEach((el, i) => drawPlatter(el.querySelector(".jog canvas"), platter[i], deckColors[i], dt));
+  knobCanvases.forEach((cv, i) => drawKnob(cv, knobShares[i]));
+  const live = now - lastFrame < 1000;
+  status.textContent = live ? "● live" : "waiting for twinky…";
+  status.className = live ? "live" : "";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

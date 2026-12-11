@@ -36,6 +36,9 @@ class Walk:
     def __init__(self):
         self.pace = Control("Pace", PACES)
         self.pace.set(1)
+        # a pace in seconds set straight, as a MIDI fader does, in place of Pace's option until Pace
+        # is stepped again
+        self.seconds: float | None = None
         self.reach = Control("Reach", REACHES)
         self.stay = ToggleControl("Stay")
         self.stay.set(1)  # Off
@@ -44,6 +47,18 @@ class Walk:
         # changed since
         self.back_steps: deque[tuple[WiredPattern, dict, bool, bool]] = deque(maxlen=BACK_STEPS)
         self.last_step = 0.0
+
+    @property
+    def pace_value(self) -> tuple[float, int]:
+        """The seconds between steps and, while the beat is sure, the bars: Pace's, or the seconds set
+        straight with the power of two bars nearest them, 1 to 8."""
+        if self.seconds is None:
+            return self.pace.value
+        return self.seconds, 2 ** min(3, max(0, round(math.log2(self.seconds))))
+
+    @property
+    def pace_name(self) -> str:
+        return self.pace.selected.name if self.seconds is None else f"{self.seconds:.1f}s"
 
     @property
     def jumping(self) -> bool:
@@ -57,7 +72,7 @@ class Walk:
             since = self.last_step if self.stay.value else b.run.start
             return (b._t >= since + b.pattern_length
                     and (not b.lands_on_bars or (b.on_beat is not None and b.on_beat[0] % 4 == 0)))
-        seconds, bars = self.pace.value
+        seconds, bars = self.pace_value
         if b.beating:
             return b.on_beat is not None and b.on_beat[0] % (4 * bars) == 0
         return b._t >= self.last_step + seconds
@@ -67,7 +82,7 @@ class Walk:
         if self.jumping:
             since = self.last_step if self.stay.value else b.run.start
             return since + b.pattern_length - b._t
-        seconds, bars = self.pace.value
+        seconds, bars = self.pace_value
         if b.beating:
             beats = 4 * bars
             return (beats - (b.sound.beat % beats)) * 60 / b.sound.bpm

@@ -20,7 +20,8 @@ def turn_apart(a: float, b: float) -> float:
 
 def test_the_cone():
     strands = layout.load(os.path.join(layout.LAYOUTS, "cone.json"))
-    assert strands == layout.cone()
+    # approx: the math library's last bit differs between platforms
+    assert strands == [[pytest.approx(light, abs=1e-12) for light in strand] for strand in layout.cone()]
     assert [len(strand) for strand in strands] == [400, 400]
     for strand in strands:
         for light in strand:

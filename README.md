@@ -42,6 +42,96 @@ starts paused. Its live controls:
 A saved pattern's controls are held, as before: the walk only moves on from it, unless Stay is on.
 The TUI's footer shows the keys, Pace, Reach and Stay, and a pinned feature says so.
 
+## The X-Touch Mini
+
+With a Behringer X-Touch Mini plugged in, twinky plays from it (`midi.py`); without one it plays on
+as before (`--midi NAME` picks another port by a part of its name). It switches the controller to MC
+(Mackie Control) mode as it starts, for its relative knobs and its LEDs. On Windows it uses winmm,
+with nothing to install; on the Mac it needs `mido` and `python-rtmidi`. The TUI's footer says
+`midi:` when it's connected.
+
+- Fader: the walk's pace, logarithmic, 10 seconds a step at the bottom to 1 at the top; with the beat
+  sure, the nearest of 1, 2, 4 or 8 bars. `<` and `>` take Pace back to its options.
+- Top row: pick one of the pattern's features (lit: picked, blinking: pinned).
+- Knobs: the picked feature's controls, 8 at a time, one option a click, held at the ends; a toggle
+  On clockwise, Off anticlockwise. Each ring shows its control's option. Push: the next option.
+- Layer A and B: the previous and next 8 controls of a feature with more (lit: there are some).
+- Bottom row: MC walk on or paused (lit: walking), the 2nd Stay, `<<` Back (lit: a step to undo),
+  `>>` Nudge, LOOP pin the picked feature, stop held a second to save (lit: saved; blinking while
+  held, a tap does nothing), play a random pattern (blinking: changing), record randomize the picked
+  feature.
+
+## DJ mode and the DJ2GO2
+
+DJ mode, Performance, plays two decks, each a pattern on its own clock, crossfaded on the tree. Either
+Sync on a Numark DJ2GO2 (Windows names it "Numark MixTrack Go") starts and ends it, as `d` in the TUI
+does; ending it leaves the deck the crossfader favours on show. Out of it the DJ2GO2 plays the walk:
+either deck's pads are 1 a random pattern, 2 a feature shuffled (the X-Touch's, or one at random),
+3 the walk on or paused (lit while walking), 4 a step now; either pitch fader is the walk's pace (a
+step a second at the top, every ten at the bottom); Load 1 and 2 a random pattern. Its decks (jog,
+crossfader, Play, Cue) wait for Sync, so a bumped one can't take over the autopilot. It pauses the walk (MC or space turns it
+back on), and ending it puts the walk back as it was.
+
+Each deck records what it plays, up to a minute of its clock. Run backwards (Cue, or the jog spun
+back) it plays that recording in reverse, so the effects, sparkles and streamers run backwards exactly
+as they played; forwards again it replays the recording to where it got, then goes on live. Changing
+the pattern's settings starts the recording afresh, so the change shows at once. Behind the start of
+the recording, patterns run their clock backwards and the effects run on forwards.
+
+In Performance the X-Touch's knobs drive one deck, aimed by Layer A or B (PFL lights the aimed deck).
+The top row picks what they hold: 1 the pattern's core, 2 its layers.
+
+The core bank is the pattern's own feature, each value across its whole range: a fraction moves
+smoothly, 1/48 of its range a click; a whole number stays whole, one a click, between its least and
+most option; a period is a speed, quicker turned up and, all the way down, still where its curve can
+be switched off; a choice (a palette, an axis) steps. Enabled and the curves' shapes leave the knobs.
+A value stays where it's set; a tap of the push puts it back, and leaving Performance gives the core
+its own controls back. A core of more than seven values goes on to Core 2 (top row 3). Knob 8 turns
+the tree by hand, click for click.
+
+The layers bank has jog wheels in place of the autopilot's Enabled, Curved, Curve and Period: how fast
+a knob turns is what the tree does, and let go, it falls back to rest.
+
+- Hue: swings the base hue with momentum; it glides to a stop where it's left.
+- Flux, Flicker, Flash, Sparkles: pump up as the knob turns on, the more the faster, or pull under
+  their rest turned back; either way they float back.
+- Spin: thrown round by a flick, slowing back like a record; turned back, it brakes and reverses.
+  It reaches the patterns that build it into their shapes too (Galaxus, Coiled Spring).
+- Release: how long all of it takes to fall back, 0.1 to 4 seconds.
+
+Hold a knob's push and turn to set where it rests (a layer's level, spin's resting speed, the hue);
+tap the push to put it back as the deck came in. The rings follow the layers as they move. The
+DJ2GO2's pads hit their deck: 1 flash, 2 flicker, 3 sparkles, 4 hue, each lit while it falls back.
+A knob (or pad) for something the pattern doesn't show is disabled: its ring dark, greyed on the page
+(`drive.shown`, which a test checks against the frames). The hands run on the frames' own time,
+whatever the deck does; leaving Performance hands the pattern
+back to its own controls. Flitter holds where the autopilot had it. `drive.py` has the lanes. That deck is the pattern the TUI, the
+remote, the X-Touch and the walk work on; a change of pattern (Enter, `R`, the walk's) loads the deck
+the crossfader leaves out, ready to bring in. The TUI's title shows both decks, their speeds and the
+crossfader.
+
+- Crossfader: from the left deck to the right.
+- Pitch fader: the deck's speed, 1x round the middle, to 4x pulled down and 1/4x pushed up.
+- Jog wheel: spun on, the deck faster; spun back, slower and then backwards; let go, it eases back to
+  the pitch fader's speed. A hand on its top holds the deck, which then moves only as the hand turns
+  it, to scratch.
+- Play: the deck playing or held (lit: playing). Cue: the deck backwards (lit).
+- Load 1 and 2: a random pattern onto the deck.
+- PFL: the DJ page's help screen; lit on the deck the crossfader favours, the one the X-Touch's
+  knobs work on.
+
+Left alone the DJ2GO2 plays a demo chase round its LEDs; twinky stops it by sending the MIDI identity
+request as it connects and every LED once a second after.
+
+The DJ page, http://localhost:8016/dj (`pages/dj.html`, served as it is, no build), is for a screen
+beside the tree: the tree live in 3D, each deck's record spinning at its speed with the DJ2GO2's
+controls under it, the crossfader, and the X-Touch laid out as it is, each button labelled with what it
+does and what it's at, lit as the real one is. Its help screen (PFL, H, the ? button, or /dj#help)
+explains patterns, the walk and DJ mode.
+
+Backwards, a pattern runs its clock back, its sparkles too; the effects (Fireworks and the rest) are
+simulations, so they run on forwards at the deck's speed.
+
 ## The simulator page
 
 Whenever twinky runs it serves http://localhost:8016/ (the page `pnpm build` leaves in `web/dist/`):

@@ -28,7 +28,7 @@ def test_a_save_round_trips_by_name(cls, tmp_path, monkeypatch):
     pattern = cls()
     pattern.randomize()
     commands.toggle_configured(type("Animation", (), {"pattern": pattern})())
-    with open(tmp_path / os.path.basename(commands.save_path(pattern))) as file:
+    with open(tmp_path / os.path.basename(commands.save_path(pattern)), encoding="utf-8") as file:
         saved = json.load(file)
     assert saved == pattern._to_dict()
     loaded = commands.load_pattern(cls())

@@ -169,10 +169,10 @@ def test_flash_dims_lit_lights_and_flitter_spares_white():
         lit_pattern("Lit", base_color=BaseColor(l=0), flash=0.5),
         lit_pattern("White", base_color=BaseColor(w=1, s=0, l=-0.75), flitter=1),
     ])
-    lit = sum(BaseColor(l=0)(0, 0, 0, 0, 0)[0][1].as_wrgb())
+    lit = sum(BaseColor(l=0)(0, 0, 0, 0, 0, b.pixels[0])[0][1].as_wrgb())
     frame = b._render(b.run, 1)
     assert sum(map(sum, frame)) / len(frame) < 0.9 * lit
-    white = BaseColor(w=1, s=0, l=-0.75)(0, 0, 0, 0, 0)[0][1].as_wrgb()
+    white = BaseColor(w=1, s=0, l=-0.75)(0, 0, 0, 0, 0, b.pixels[0])[0][1].as_wrgb()
     b.run = type(b.run)(b.patterns[1], 0)
     assert all(light == white for light in b._render(b.run, 1))
 

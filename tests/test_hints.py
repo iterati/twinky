@@ -183,7 +183,7 @@ def test_a_hints_save_round_trips_by_name(cls, tmp_path, monkeypatch):
     assert all(len({c.name for c in f.controls}) == len(f.controls) for f in pattern.features)
     pattern.randomize()
     commands.toggle_configured(type("Animation", (), {"pattern": pattern})())
-    with open(tmp_path / os.path.basename(commands.save_path(pattern))) as file:
+    with open(tmp_path / os.path.basename(commands.save_path(pattern)), encoding="utf-8") as file:
         assert json.load(file) == pattern._to_dict()
     loaded = commands.load_pattern(cls())
     assert loaded.configured and loaded._to_dict() == pattern._to_dict()

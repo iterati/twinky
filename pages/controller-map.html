@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller map</title>
+<meta name="claude:search" content="A map of two MIDI controllers, a DJ2GO2 and an X-Touch Mini, drawn from above with every knob, button, fader and jog wheel labelled with what it does. Switch between Autopilot and Performance to see how each control's job changes; solid controls already work and dashed ones are planned. Like a DJ controller mapping sheet or a MIDI cheat sheet for a light show.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a mapping sheet you keep beside the gear
+   IDEA the printed overlay card DJs tape above a controller, each control labelled in place
+   PICTURE both controllers drawn from above, labels on every control, numbered to a legend
+   COLOUR night chassis #0b0c10, panel #16181f, amber LEDs #ffb43a, deck A blue, deck B pink
+   TYPE Barlow Semi Condensed for labels and titles + Barlow for text
+   LAYOUT title and mode switch across the top, each controller full width with its legend beneath */
+:root{color-scheme:dark;--bg:#0b0c10;--panel:#14161d;--edge:#2a2f3c;--ink:#eef1f7;--dim:#9aa3b5;--amber:#ffb43a;--a:#3cc8ff;--b:#ff4fa8;--plan:#c9a0ff}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;color:var(--dim);max-width:60ch}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:5px}
+.tabs a{font:600 17px "Barlow Semi Condensed",sans-serif;color:var(--dim);text-decoration:none;padding:10px 18px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=true]{background:var(--amber);color:#1b1204}
+.tabs a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;color:var(--dim);font-size:15px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:14px;border-radius:3px;border:2px solid var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.sw.plan{border:2px dashed var(--plan);background:color-mix(in srgb,var(--plan) 15%,transparent)}
+.sw.off{border:2px solid var(--edge);background:#1c2029}
+section h2{font:700 26px/1.1 "Barlow Semi Condensed",sans-serif;margin:0 0 4px}
+section .sub{color:var(--dim);margin:0 0 14px}
+figure{margin:0}
+.dev{width:100%;height:auto;display:block}
+.dev text{font-family:"Barlow Semi Condensed",sans-serif;fill:var(--ink)}
+.dev .lbl{font-size:13px;font-weight:600}
+.dev .hw{font-size:11px;fill:var(--dim);font-weight:500}
+.dev .num{font-size:12px;font-weight:700;fill:#1b1204}
+figcaption{color:var(--dim);font-size:14px;margin-top:8px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:18px;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+.legend li.plan{border-style:dashed;border-color:color-mix(in srgb,var(--plan) 60%,var(--edge))}
+.legend li.off{opacity:.55}
+.legend .n{width:26px;height:26px;border-radius:50%;background:var(--amber);color:#1b1204;font:700 14px/26px "Barlow Semi Condensed",sans-serif;text-align:center}
+.legend li.plan .n{background:var(--plan)}
+.legend li.off .n{background:#3a4152;color:var(--ink)}
+.legend b{font:600 17px "Barlow Semi Condensed",sans-serif}
+.legend .tag{font-size:13px;color:var(--plan);margin-left:6px;font-weight:600}
+.legend p{margin:2px 0 0;color:#cdd3e0;font-size:15px}
+.note{color:var(--dim);font-size:15px;max-width:75ch}
+@media(max-width:700px){.dev .lbl,.dev .hw{display:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Controller map</h1>
+      <p id="modeLine">What every control on the DJ2GO2 and the X-Touch Mini does.</p>
+      <div class="key">
+        <span><i class="sw"></i>works now</span>
+        <span><i class="sw plan"></i>planned</span>
+        <span><i class="sw off"></i>does nothing in this mode</span>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Mode">
+      <a href="#autopilot" id="t-autopilot">Autopilot</a>
+      <a href="#performance" id="t-performance">Performance</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>DJ2GO2</h2>
+    <p class="sub" id="djSub"></p>
+    <figure>
+      <svg class="dev" id="dj" viewBox="0 0 1200 480" role="img" aria-label="The DJ2GO2 from above: a pitch fader, jog wheel, pads and Play, Cue and Sync for each deck, and Browse, Load, PFL and the crossfader in the middle, each labelled"></svg>
+      <figcaption>Deck A is the left half, deck B the right; the middle is shared.</figcaption>
+    </figure>
+    <ol class="legend" id="djLegend"></ol>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>X-Touch Mini</h2>
+    <p class="sub" id="xSub"></p>
+    <figure>
+      <svg class="dev" id="xt" viewBox="0 0 1200 340" role="img" aria-label="The X-Touch Mini from above: eight knobs over two rows of eight buttons, a fader and the Layer A and B buttons, each labelled"></svg>
+      <figcaption>Rings and buttons light on the controller as they do on this map.</figcaption>
+    </figure>
+    <ol class="legend" id="xLegend"></ol>
+    <p class="note">Autopilot is the TUI's mode: one pattern, the walk drifting it, changes, saves; it works as it always has. Performance is DJ mode: two decks, entered and left on purpose, with the walk paused until you turn it on.</p>
+  </div>
+</section>
+
+<script>
+{
+// each control: where it sits, and in each mode a short label for the drawing, what it does, and its state:
+// "now" works today, "plan" is planned, "off" does nothing in that mode
+const deckSide = (d, x) => d === 0 ? x : 1200 - x;
+const DJ = [];
+for (const d of [0, 1]) {
+  const L = d === 0 ? "A" : "B", c = d === 0 ? "var(--a)" : "var(--b)";
+  DJ.push(
+    {g: "pitch" + d, kind: "fader", x: deckSide(d, 60), y: 80, h: 330, color: c, hw: "PITCH",
+      auto: ["walk pace", "The walk's pace, either fader: a step a second at the top, every ten at the bottom.", "now"],
+      perf: ["speed", `Deck ${L}'s own speed: 1× in the middle, down to 4×, up to ¼×.`, "now"]},
+    {g: "jog" + d, kind: "jog", x: deckSide(d, 260), y: 185, r: 118, color: c, hw: "JOG",
+      auto: ["", "", "off"],
+      perf: ["spin: speed", "Spin on to speed the deck up, back to slow it and run it backwards; let go and it eases back. A hand on top holds it, to scratch.", "now"]},
+    {g: "pads" + d, kind: "pads", x: deckSide(d, 260), y: 350, color: c, hw: "PADS 1–4",
+      auto: ["walk", "Either deck's: 1 random pattern, 2 shuffle a feature, 3 walk on or paused (lit while walking), 4 nudge.", "now"],
+      perf: ["hits", "Hit the deck: 1 flash, 2 flicker, 3 sparkles, 4 hue, each falling back as Release says; lit while it falls.", "now"],
+      labels: ["Flash", "Flicker", "Sparkles", "Hue"], autoLabels: ["Random", "Shuffle", "Walk", "Nudge"]},
+    {g: "play" + d, kind: "btn", x: deckSide(d, 330), y: 420, w: 74, color: c, hw: "PLAY",
+      auto: ["", "", "off"], perf: ["play / pause", `Play or pause deck ${L}; lit while playing.`, "now"]},
+    {g: "cue" + d, kind: "btn", x: deckSide(d, 250), y: 420, w: 74, color: c, hw: "CUE",
+      auto: ["", "", "off"], perf: ["reverse", `Run deck ${L} backwards; lit while reversed.`, "now"]},
+    {g: "sync" + d, kind: "btn", x: deckSide(d, 170), y: 420, w: 74, color: c, hw: "SYNC",
+      auto: ["perform", "Either Sync starts Performance mode, so a bumped control can't take over the autopilot.", "now"],
+      perf: ["autopilot", "Either Sync goes back to Autopilot, as you left it; lit while performing.", "now"]},
+  );
+}
+DJ.push(
+  {g: "browse", kind: "knob", x: 600, y: 80, r: 30, hw: "BROWSE",
+    auto: ["", "", "off"], perf: ["library", "Scroll the pattern library on screen.", "plan"]},
+  {g: "load1", kind: "btn", x: 545, y: 150, w: 86, hw: "LOAD 1",
+    auto: ["random", "A random pattern.", "now"], perf: ["→ deck A", "A new pattern onto deck A.", "now"]},
+  {g: "load2", kind: "btn", x: 655, y: 150, w: 86, hw: "LOAD 2",
+    auto: ["random", "A random pattern.", "now"], perf: ["→ deck B", "A new pattern onto deck B.", "now"]},
+  {g: "pfl", kind: "btn", x: 545, y: 215, w: 86, hw: "PFL A · B", pair: 655,
+    auto: ["help", "Open or close the help screen on the DJ page.", "now"],
+    perf: ["help", "Open or close the help screen; lit on the deck the X-Touch's knobs drive.", "now"]},
+  {g: "gain", kind: "gains", x: 600, y: 285, hw: "GAINS",
+    auto: ["audio", "Cue and master gain only change the sound card; they send nothing.", "off"],
+    perf: ["audio", "Cue and master gain only change the sound card; they send nothing.", "off"]},
+  {g: "xfade", kind: "xfade", x: 600, y: 395, hw: "CROSSFADER",
+    auto: ["", "", "off"], perf: ["A ↔ B", "Blend deck A into deck B on the tree.", "now"]},
+);
+
+const XT = [
+  {g: "knobs", kind: "knobs", hw: "KNOBS 1–8",
+    auto: ["controls", "The chosen feature's controls, one option a click; push for the next option. Rings show each setting.", "now"],
+    perf: ["drive", "Core bank: the pattern's own values, set and staying, and knob 8 turns the tree by hand. Layers bank: jog wheels, turn on to pump up or back to dip under, let go and it falls back; hold the push and turn to set where it rests; tap to put it back. A greyed knob does nothing in this pattern.", "now"],
+    labelsAuto: ["Enabled", "Intensity", "Curve", "Period", "", "", "", ""],
+    labelsPerf: ["core / Hue", "core / Flux", "core / Flicker", "core / Flash", "core / Sparks", "core / Spin", "core / Release", "hand spin / —"]},
+  {g: "top", kind: "row", y: 172, hw: "TOP ROW",
+    auto: ["features", "Choose which feature the knobs change; lit: chosen, blinking: pinned.", "now"],
+    perf: ["banks", "1 Core: the pattern's own values on the knobs. 2 Layers: hue, flux, flicker, flash, sparkles, spin, release. Lit: the bank on the knobs.", "now"],
+    labelsAuto: ["Pulse", "Flicker", "Flitter", "Flux", "Sparkles", "Blend", "—", "—"],
+    labelsPerf: ["Core", "Layers", "", "", "", "", "", ""]},
+  {g: "bottom", kind: "row", y: 245, hw: "BOTTOM ROW",
+    auto: ["walk", "The walk and the pattern: walk on or paused, stay, back, nudge, pin, save (hold it a second), random pattern, shuffle feature.", "now"],
+    perf: ["walk", "The walk's buttons as in Autopilot (it starts paused); Random loads the aimed deck, Shuffle rerolls its core, and Save does nothing.", "now"],
+    labelsAuto: ["walk", "stay", "back", "nudge", "pin", "hold: save", "random", "shuffle"],
+    labelsPerf: ["walk", "stay", "back", "nudge", "pin", "—", "random", "shuffle"],
+    hwEach: ["MC", "2nd", "◀◀", "▶▶", "LOOP", "■", "▶", "●"]},
+  {g: "fader", kind: "fader", x: 1010, y: 50, h: 240, hw: "FADER",
+    auto: ["pace", "The walk's pace: a step every 10 s at the bottom to every 1 s at the top.", "now"],
+    perf: ["pace", "The walk's pace, when it's on.", "now"]},
+  {g: "layerA", kind: "btn", x: 1125, y: 172, w: 82, hw: "LAYER A",
+    auto: ["◀ page", "Knobs 1–8 of a feature with more than 8 controls.", "now"],
+    perf: ["aim: A", "Aim the X-Touch at deck A, whatever the crossfader shows; lit when aimed.", "now"]},
+  {g: "layerB", kind: "btn", x: 1125, y: 245, w: 82, hw: "LAYER B",
+    auto: ["page ▶", "Knobs 9–16 of a feature with more than 8 controls.", "now"],
+    perf: ["aim: B", "Aim the X-Touch at deck B; lit when aimed.", "now"]},
+];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+const stroke = (st, color) => st === "plan" ? `stroke="var(--plan)" stroke-dasharray="6 4" stroke-width="2"`
+  : st === "off" ? `stroke="var(--edge)" stroke-width="1.5"` : `stroke="${color || "var(--amber)"}" stroke-width="2.5"`;
+const fill = (st) => st === "off" ? "#1a1d25" : st === "plan" ? "#1d1830" : "#221a0c";
+const badge = (n, x, y, st) => `<circle cx="${x}" cy="${y}" r="11" fill="${st === "plan" ? "var(--plan)" : st === "off" ? "#3a4152" : "var(--amber)"}"/><text class="num" x="${x}" y="${y + 4}" text-anchor="middle">${n}</text>`;
+const label = (x, y, s, st) => s ? `<text class="lbl" x="${x}" y="${y}" text-anchor="middle" ${st === "off" ? 'fill="var(--dim)"' : ""}>${esc(s)}</text>` : "";
+const hwText = (x, y, s) => `<text class="hw" x="${x}" y="${y}" text-anchor="middle">${esc(s)}</text>`;
+
+function btn(x, y, w, st, color, hw, text) {
+  return `<rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="40" rx="7" fill="${fill(st)}" ${stroke(st, color)}/>` +
+    hwText(x, y - 26, hw) + label(x, y + 5, text, st);
+}
+
+function drawDJ(mode) {
+  let s = `<rect x="8" y="8" width="1184" height="464" rx="26" fill="#14161d" stroke="#2a2f3c"/>`;
+  s += `<line x1="470" y1="30" x2="470" y2="440" stroke="#232733"/><line x1="730" y1="30" x2="730" y2="440" stroke="#232733"/>`;
+  const items = [];
+  for (const c of DJ) {
+    const [text, , st] = c[mode];
+    items.push(c);
+    const n = items.length;
+    if (c.kind === "fader") {
+      s += `<rect x="${c.x - 7}" y="${c.y}" width="14" height="${c.h}" rx="7" fill="#0d0f14" ${stroke(st, c.color)}/>`;
+      s += `<rect x="${c.x - 22}" y="${c.y + c.h / 2 - 11}" width="44" height="22" rx="4" fill="#e9ecf3"/>`;
+      s += hwText(c.x, c.y - 10, c.hw) + label(c.x, c.y + c.h + 22, text, st) + badge(n, c.x + 26, c.y + 20, st);
+    } else if (c.kind === "jog") {
+      s += `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${fill(st)}" ${stroke(st, c.color)}/>`;
+      s += `<circle cx="${c.x}" cy="${c.y}" r="${c.r * 0.62}" fill="#0d0f14" stroke="#2a2f3c"/>`;
+      s += `<circle cx="${c.x}" cy="${c.y}" r="${c.r * 0.12}" fill="${st === "off" ? "#2a2f3c" : c.color}"/>`;
+      s += hwText(c.x, c.y - 28, c.hw) + label(c.x, c.y + 40, text, st) + badge(n, c.x + c.r * 0.72, c.y - c.r * 0.72, st);
+    } else if (c.kind === "pads") {
+      for (let i = 0; i < 4; i++) {
+        const px = c.x - 96 + i * 64;
+        s += `<rect x="${px - 28}" y="${c.y - 18}" width="56" height="36" rx="6" fill="${fill(st)}" ${stroke(st, c.color)}/>`;
+        s += `<text class="hw" x="${px}" y="${c.y + 4}" text-anchor="middle">${esc((mode === "perf" ? c.labels : c.autoLabels)[i])}</text>`;
+      }
+      s += hwText(c.x, c.y - 26, c.hw) + badge(n, c.x + 140, c.y, st);
+    } else if (c.kind === "btn") {
+      s += btn(c.x, c.y, c.w, st, c.color, c.pair ? "PFL A" : c.hw, text);
+      if (c.pair) s += btn(c.pair, c.y, c.w, st, c.color, "PFL B", text);
+      s += badge(n, c.x - c.w / 2 - 4, c.y - 20, st);
+    } else if (c.kind === "knob") {
+      s += `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${fill(st)}" ${stroke(st)}/>`;
+      s += hwText(c.x, c.y - c.r - 8, c.hw) + `<text class="lbl" x="${c.x + c.r + 12}" y="${c.y + 5}" ${st === "off" ? 'fill="var(--dim)"' : ""}>${esc(text)}</text>` + badge(n, c.x - c.r - 14, c.y - c.r + 4, st);
+    } else if (c.kind === "gains") {
+      for (const gx of [555, 645]) s += `<circle cx="${gx}" cy="${c.y}" r="18" fill="${fill(st)}" ${stroke(st)}/>`;
+      s += hwText(c.x, c.y - 26, c.hw) + label(c.x, c.y + 5, text, st) + badge(n, c.x + 80, c.y - 18, st);
+    } else if (c.kind === "xfade") {
+      s += `<rect x="${c.x - 100}" y="${c.y - 6}" width="200" height="12" rx="6" fill="#0d0f14" ${stroke(st)}/>`;
+      s += `<rect x="${c.x - 12}" y="${c.y - 18}" width="24" height="36" rx="4" fill="#e9ecf3"/>`;
+      s += hwText(c.x, c.y - 26, c.hw) + label(c.x, c.y + 40, text, st) + badge(n, c.x + 118, c.y, st);
+    }
+  }
+  document.getElementById("dj").innerHTML = s;
+  legend("djLegend", items, mode);
+}
+
+function drawXT(mode) {
+  let s = `<rect x="8" y="8" width="1184" height="324" rx="24" fill="#14161d" stroke="#2a2f3c"/>`;
+  const items = [];
+  const kx = (i) => 80 + i * 118;
+  for (const c of XT) {
+    const [text, , st] = c[mode];
+    items.push(c);
+    const n = items.length;
+    const names = mode === "perf" ? c.labelsPerf : c.labelsAuto;
+    if (c.kind === "knobs") {
+      for (let i = 0; i < 8; i++) {
+        s += `<circle cx="${kx(i)}" cy="72" r="30" fill="${fill(st)}" ${stroke(st)}/>`;
+        s += `<circle cx="${kx(i)}" cy="72" r="18" fill="#0d0f14"/>`;
+        s += label(kx(i), 124, names[i], st);
+      }
+      s += badge(n, 30, 34, st);
+    } else if (c.kind === "row") {
+      for (let i = 0; i < 8; i++) s += btn(kx(i), c.y, 96, st, null, c.hwEach ? c.hwEach[i] : `${i + 1}`, names[i]);
+      s += badge(n, 22, c.y, st);
+    } else if (c.kind === "fader") {
+      s += `<rect x="${c.x - 7}" y="${c.y}" width="14" height="${c.h}" rx="7" fill="#0d0f14" ${stroke(st)}/>`;
+      s += `<rect x="${c.x - 22}" y="${c.y + 50}" width="44" height="22" rx="4" fill="#e9ecf3"/>`;
+      s += hwText(c.x, c.y - 10, c.hw) + label(c.x, c.y + c.h + 22, text, st) + badge(n, c.x + 30, c.y + 20, st);
+    } else if (c.kind === "btn") {
+      s += btn(c.x, c.y, c.w, st, null, c.hw, text) + badge(n, c.x - c.w / 2 - 4, c.y - 20, st);
+    }
+  }
+  s += `<circle cx="1125" cy="72" r="6" fill="var(--amber)"/>` + hwText(1125, 98, "MC MODE");
+  document.getElementById("xt").innerHTML = s;
+  legend("xLegend", items, mode);
+}
+
+function legend(id, items, mode) {
+  document.getElementById(id).innerHTML = items.map((c, i) => {
+    const [, does, st] = c[mode];
+    const what = st === "off" && !does ? "Does nothing in this mode." : does;
+    return `<li class="${st}"><span class="n">${i + 1}</span><div><b>${esc(c.hw)}</b>` +
+      (st === "plan" ? `<span class="tag">planned</span>` : "") + `<p>${esc(what)}</p></div></li>`;
+  }).join("");
+}
+
+const LINES = {
+  auto: ["Autopilot: one pattern on the tree, the walk drifting it.",
+    "In Autopilot the DJ2GO2's pads, pitch faders and Loads play the walk; its decks wait for Sync.",
+    "The X-Touch works on the one pattern playing, as it does today."],
+  perf: ["Performance: two decks, each a pattern on its own clock, blended by the crossfader.",
+    "Every DJ2GO2 control plays the decks; the library and pads choose what goes on them.",
+    "Aim the X-Touch at either deck with Layer A or B, whatever the crossfader is showing."],
+};
+
+function show() {
+  const mode = location.hash === "#autopilot" ? "auto" : "perf";
+  document.getElementById("t-autopilot").setAttribute("aria-current", mode === "auto");
+  document.getElementById("t-performance").setAttribute("aria-current", mode === "perf");
+  const [line, dj, xt] = LINES[mode];
+  document.getElementById("modeLine").textContent = line;
+  document.getElementById("djSub").textContent = dj;
+  document.getElementById("xSub").textContent = xt;
+  drawDJ(mode);
+  drawXT(mode);
+}
+addEventListener("hashchange", show);
+show();
+}
+</script>
+</body>
+</html>

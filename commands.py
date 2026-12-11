@@ -4,6 +4,7 @@ engine (browser.py) runs them too."""
 import json
 import logging
 import os
+import random
 
 from control import (
     MusicFeature,
@@ -81,7 +82,15 @@ def pauseplay(a):
 
 def walk_pace(step):
     def func(a):
+        # from the option Pace shows, whatever seconds were set straight
+        a.walk.seconds = None
         a.walk.pace.change(step)
+    return func
+
+def walk_seconds(seconds: float):
+    """The walk's pace in seconds, as the MIDI fader sets it."""
+    def func(a):
+        a.walk.seconds = seconds
     return func
 
 def walk_reach(step):
@@ -102,10 +111,169 @@ def toggle_pin(fidx):
 def walk_back(a):
     a.walk.back(a)
 
+def shuffle_a_feature(a):
+    """The feature on the X-Touch's knobs rolled afresh, or one of the pattern's at random."""
+    features = a.pattern.features
+    fidx = a.knob_focus[0] if a.knob_focus is not None else random.randrange(len(features))
+    if fidx < len(features):
+        randomize_feature(fidx)(a)
+
 def nudge(a):
     # as the walk would: never while a change runs
     if not a.transitioning:
         a.walk.step(a)
+
+# DJ mode (Performance): two decks and a crossfader. It starts and ends only on purpose (toggle_dj,
+# start_performance); out of it the deck commands do nothing, so a bumped control can't take over the
+# autopilot
+
+def toggle_dj(a):
+    if a.dj:
+        a.stop_dj()
+    else:
+        if not a.dj:
+            return
+
+def drive_turn(deck: int, lane: str, clicks: int, rest: bool=False):
+    """In Performance, a knob turned: the deck's layer thrown, or with its push held, its rest set."""
+    def func(a):
+        if a.dj and a.decks[deck].run.drive is not None:
+            a.decks[deck].run.drive.turn(lane, clicks, rest)
+    return func
+
+def drive_hit(deck: int, lane: str):
+    """A pad: the deck's layer thrown to its top, to fall back."""
+    def func(a):
+        if a.dj and a.decks[deck].run.drive is not None:
+            a.decks[deck].run.drive.hit(lane)
+    return func
+
+def drive_core(deck: int, k: int, clicks: int):
+    """In Performance, a core bank knob turned: the deck's own value stepped."""
+    def func(a):
+        drive = a.decks[deck].run.drive if a.dj else None
+        if drive is not None:
+            drive.turn_core(a.decks[deck].run.pattern, k, clicks)
+    return func
+
+def drive_core_reset(deck: int, k: int):
+    def func(a):
+        drive = a.decks[deck].run.drive if a.dj else None
+        if drive is not None:
+            drive.reset_core(a.decks[deck].run.pattern, k)
+    return func
+
+def drive_shuffle(deck: int):
+    """In Performance, Shuffle: the deck's core values rolled afresh."""
+    def func(a):
+        drive = a.decks[deck].run.drive if a.dj else None
+        if drive is not None:
+            drive.shuffle_core(a.decks[deck].run.pattern)
+    return func
+
+def hand_turn(deck: int, clicks: int):
+    """The core bank's knob 8: the deck's tree turned with the knob."""
+    def func(a):
+        drive = a.decks[deck].run.drive if a.dj else None
+        if drive is not None:
+            drive.hand_turn(clicks)
+    return func
+
+def drive_bank(bank: int):
+    """The knobs on the pattern's core (0) or the layers (1)."""
+    def func(a):
+        drive = a.decks[a.aim].run.drive if a.dj else None
+        if drive is not None and bank < len(drive.banks()):
+            a.bank = bank
+    return func
+
+def drive_reset(deck: int, lane: str):
+    """A knob's push tapped: its level and speed as the deck came in with them."""
+    def func(a):
+        if a.dj and a.decks[deck].run.drive is not None:
+            a.decks[deck].run.drive.reset(lane)
+    return func
+
+def aim(deck: int):
+    """The X-Touch's knobs on that deck, whatever the crossfader shows."""
+    def func(a):
+        if a.dj:
+            a.aim = deck
+            a.fit_bank()
+    return func
+
+def ask_for_sync(a):
+    """A DJ2GO2 deck control touched in autopilot: the DJ page says to press Sync."""
+    a.sync_asked = a._t
+
+def start_performance(crossfader: float, pitches: tuple[float, float]):
+    """Performance mode, or back to the autopilot, with the controller's faders as they stand."""
+    def func(a):
+        a.sync_asked = float("-inf")  # answered
+        if a.dj:
+            a.stop_dj()
+        else:
+            a.start_dj(crossfader, pitches)
+    return func
+
+def crossfade(share: float):
+    """The crossfader, from the first deck (0) to the second (1)."""
+    def func(a):
+        if not a.dj:
+            return
+        a.crossfader = share
+    return func
+
+def deck_pitch(deck: int, pitch: float):
+    def func(a):
+        if not a.dj:
+            return
+        a.decks[deck].pitch = pitch
+    return func
+
+def deck_play(deck: int):
+    def func(a):
+        if not a.dj:
+            return
+        a.decks[deck].playing = not a.decks[deck].playing
+    return func
+
+def deck_reverse(deck: int):
+    def func(a):
+        if not a.dj:
+            return
+        a.decks[deck].reverse = not a.decks[deck].reverse
+    return func
+
+def deck_jog(deck: int, clicks: int):
+    """The deck's jog wheel turned clicks, on (above 0) or back, spinning speed into it."""
+    def func(a):
+        if not a.dj:
+            return
+        a.decks[deck].jog(clicks)
+    return func
+
+def deck_touch(deck: int, touched: bool):
+    """A hand on the deck's jog wheel, holding it, or off it."""
+    def func(a):
+        if not a.dj:
+            return
+        a.decks[deck].touched = touched
+    return func
+
+def deck_load(deck: int):
+    """A random pattern, on neither deck, onto the deck."""
+    def func(a):
+        if not a.dj:
+            return
+        playing = {d.run.pattern.name for d in a.decks}
+        pattern = random.choice([p for p in a.patterns if p.name not in playing])
+        a.load(deck, pattern)
+    return func
+
+def toggle_help(a):
+    """The DJ page's help screen, on or off."""
+    a.help = not a.help
 
 def spin_ring(angle):
     def func(a):

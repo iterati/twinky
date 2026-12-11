@@ -8,7 +8,7 @@ import pytest
 from palette import COSINES, Palette, Stop, oklch_to_linear, oklch_to_srgb, palette_at, srgb_to_oklch, \
     stops_from_cosine, to_gamma
 
-with open(os.path.join(os.path.dirname(__file__), "palette_reference.json")) as file:
+with open(os.path.join(os.path.dirname(__file__), "palette_reference.json"), encoding="utf-8") as file:
     REFERENCE = json.load(file)
 
 def stop(s: dict) -> Stop:

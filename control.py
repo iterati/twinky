@@ -98,6 +98,7 @@ class Control:
         self.options = options
         self.selected_idx = 0
         self.selected = options[0]
+        self.live: float | None = None  # in Performance, a knob's value anywhere in the options' range
 
     def _to_dict(self):
         return self.selected_idx
@@ -115,7 +116,7 @@ class Control:
 
     @property
     def value(self):
-        return self.selected.value
+        return self.live if self.live is not None else self.selected.value
 
     def __repr__(self) -> str:
         return f"{self.name}({self.selected})"
@@ -505,7 +506,9 @@ class SpinFeature(Feature):
         self._direction = Control("Direction", DIRECTIONS + [Option("both", "both")])
         self._curve = Control("Curve", CURVES)
         self._period = Control("Period", PERIODS)
-        
+        # in Performance, the hand's spin in place of the controls', for patterns that build it in
+        self.driven = None
+
         super(SpinFeature, self).__init__("Spin", [
             self._enabled,
             self._spin,
@@ -516,6 +519,8 @@ class SpinFeature(Feature):
 
     @property
     def value_param(self):
+        if self.driven is not None:
+            return self.driven
         if not self._enabled.value:
             return 0
         if self._direction.value == "both":
@@ -666,6 +671,8 @@ class WiredPattern(Pattern):
         self.update(set_dirty=False)
                 
     def update(self, set_dirty=True):
+        # counts the pattern's changes, so a deck's tape knows when what it recorded is out of date
+        self.version = getattr(self, "version", 0) + 1
         for feature in self.features:
             for attr, val in feature.value.items():
                 setattr(self, attr, val)

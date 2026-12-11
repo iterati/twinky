@@ -77,6 +77,29 @@ class Curve:
 
 Param: TypeAlias = CurveFunc | Curve | float
 
+class Live:
+    """A value read as it stands each time it's asked for, as a hand drives it; it adds and
+    subtracts as a Curve does, so a pattern can build it into its shapes."""
+    def __init__(self, func: Callable[[float], float]):
+        self.func = func
+
+    def __call__(self, t: float) -> float:
+        return self.func(t)
+
+    def __add__(self, y):
+        return Live(lambda t: self.func(t) + getv(y, t))
+
+    __radd__ = __add__
+
+    def __sub__(self, y):
+        return Live(lambda t: self.func(t) - getv(y, t))
+
+    def __rsub__(self, y):
+        return Live(lambda t: getv(y, t) - self.func(t))
+
+    def __neg__(self):
+        return Live(lambda t: -self.func(t))
+
 def getv(v: Param, t: float) -> float:
     return v(t) if callable(v) else v
 

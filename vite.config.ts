@@ -4,9 +4,9 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const ROOT = import.meta.dirname
-// what reaches for the device, the server's sockets and threads, or the TUI, which the page's engine
+// what reaches for the device, the MIDI controller, the server's sockets and threads, or the TUI, which the page's engine
 // leaves to twinky.py
-const OUT_OF_PAGE = ['device.py', 'server.py', 'twinky.py']
+const OUT_OF_PAGE = ['device.py', 'midi.py', 'server.py', 'twinky.py']
 // Pyodide's own files, which the page's engine loads from the build, never a CDN
 const PYODIDE = join(ROOT, 'node_modules', 'pyodide')
 const PYODIDE_FILES = ['pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
