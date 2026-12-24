@@ -164,9 +164,10 @@ opens on the same shuffle (`web/src/open.ts`), so its first frame is the one on 
 from there; after that frame its rolls are fresh each visit.
 
 `browser.py` is the engine's face to the page. The build packs, as the files are when it runs, every
-`.py` in the repo but `device.py`, `server.py` and `twinky.py` (the device, the server's sockets and
-threads, and the TUI), with `layouts/`, `looks/` and `saves/`, and from `.venv` pytweening and
-xled_plus's `ledcolor.py`, which are pure Python (`vite.config.ts`); so the build needs the venv.
+`.py` in the repo but `device.py`, `midi.py`, `server.py` and `twinky.py` (the device, the MIDI
+controller, the server's sockets and threads, and the TUI), with `layouts/`, `looks/` and `saves/`,
+and from `.venv` pytweening and xled_plus's `ledcolor.py`, which are pure Python (`vite.config.ts`);
+so the build needs the venv.
 In the page run `browser.py`, `commands.py`, `core.py`, `control.py`, `colors.py`, `effects.py`,
 `hints.py`, `layout.py`, `look.py`, `motion.py`, `music.py`, `palette.py`, `param.py`, `sim.py`,
 `streamer.py`, `topologies.py`, `utils.py`, `walk.py` and `wire.py`.
