@@ -1,26 +1,11 @@
-import { existsSync } from 'node:fs'
-import { delimiter, join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import puppeteer, { type Browser, type Page } from 'puppeteer-core'
 import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { chromium } from './chromium'
 
 // The Listen panel alone, from the dev server, in headless Chromium, its tab shared by a stubbed
 // getDisplayMedia: a canvas's video, with an 80 Hz tone's audio unless the page says none
-
-// CHROMIUM, else Chromium or Chrome on the PATH, else the Mac's or Windows' Chrome
-function chromium(): string {
-  const found = [
-    process.env.CHROMIUM,
-    ...(process.env.PATH ?? '')
-      .split(delimiter)
-      .flatMap((dir) => ['chromium', 'chromium-browser', 'google-chrome'].map((name) => join(dir, name))),
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    join(process.env.PROGRAMFILES ?? '', 'Google/Chrome/Application/chrome.exe'),
-  ].find((path) => path && existsSync(path))
-  if (!found) throw new Error('No Chromium or Chrome: name one in CHROMIUM')
-  return found
-}
 
 /** /listen.html, the panel with what it sends kept in window.sent. */
 function listenPage(): Plugin {
@@ -97,6 +82,9 @@ describe('listening to a tab', () => {
       logLevel: 'silent',
       plugins: [react(), listenPage()],
       server: { port: 0 },
+      // Vite can't find this in the virtual entry ahead of time: met only as the first page loads, on a
+      // fresh checkout, it is bundled then and the page reloads under the test
+      optimizeDeps: { include: ['react-dom/client'] },
     })
     await server.listen()
     browser = await puppeteer.launch({

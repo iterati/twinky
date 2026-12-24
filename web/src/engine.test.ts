@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
+import type { PyProxy } from 'pyodide/ffi'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { frameMessage, installEngine } from './engine'
+import { frameMessage, installEngine, type Engine } from './engine'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
 const PYTHON = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
@@ -62,11 +63,12 @@ function sim(seed: number, to?: number): Buffer {
 
 describe('the page engine', () => {
   let pyodide: PyodideInterface
-  let browser: ReturnType<typeof installEngine>
+  let browser: PyProxy & { Engine(): Engine }
 
   beforeAll(async () => {
     pyodide = await loadPyodide()
-    browser = installEngine(pyodide)
+    installEngine(pyodide)
+    browser = pyodide.pyimport('browser')
   }, 60_000)
 
   // the pattern twinky starts on, a pattern switched to, the three hints, an effect and the heaviest
