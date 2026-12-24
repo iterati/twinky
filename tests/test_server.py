@@ -50,7 +50,8 @@ def test_the_layout_comes_first(running):
     assert len(lights) == 800
     assert [(light["strand"], light["index"]) for light in lights] == [(s, i) for s in range(2) for i in range(400)]
     for light, pixel in zip(lights, b.pixels):
-        assert (light["x"], light["y"], light["z"], light["angle"]) == (pixel.x, pixel.y, pixel.z, pixel.t)
+        sent = (light["x"], light["y"], light["z"], light["angle"])
+        assert sent == tuple(round(value, 3) for value in (pixel.x, pixel.y, pixel.z, pixel.t))
         assert 0 <= light["y"] <= 1 and 0 <= light["angle"] <= 1
 
 def test_then_each_frame_as_the_tree_is_sent_it(running):

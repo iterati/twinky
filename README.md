@@ -173,10 +173,11 @@ In the page run `browser.py`, `commands.py`, `core.py`, `control.py`, `colors.py
 What both twinky and the page run moved out of those three: the rotation and the commands to
 `commands.py`, the layout, frame and state messages to `wire.py`. Pyodide's own files are copied from
 `node_modules/pyodide` into `dist/pyodide/`, never fetched from a CDN, its Python library
-(`python_stdlib.zip`) trimmed to the modules the engine loads as it starts, and `encodings/`
-(`web/stdlib.ts`; `stdlib.test.ts` runs the remote's commands on it, so a module they need and it
-lacks fails there). The first load is about 12 MB
-(under 4.5 MB gzipped), most of it Pyodide's WebAssembly, which the baked tree doesn't wait for. The
+(`python_stdlib.zip`) trimmed to the modules the engine loads as it starts and the UTF-8, Latin-1
+and ASCII codecs, without comments and docstrings, each line where it was (`web/stdlib.ts`;
+`stdlib.test.ts` runs the remote's commands on it, so a module they need and it lacks fails there),
+and its lock file listing no packages. The first load is about 11 MB (under 4 MB gzipped), most of it
+Pyodide's WebAssembly, which the baked tree doesn't wait for. The
 engine then gives 16 frames a second, as `--sim` does.
 
 ## Music

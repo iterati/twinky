@@ -7,6 +7,8 @@ from control import Control, Feature, ToggleControl
 
 # a feature's toggle by one of these names is its On switch, on the remote's card header
 SWITCHES = ["Enabled", "On"]
+# the places a light's position is sent to: finer than a page can show, and a quarter of the bytes
+DECIMALS = 3
 
 def layout_message(blender) -> str:
     """Every light where Pixel has it, after normalizing: x, y (its height, 0 to 1) and z, its strand
@@ -15,7 +17,8 @@ def layout_message(blender) -> str:
               for strand, interface in enumerate(blender.lights.interfaces)
               for index in range(len(interface.layout))]
     return json.dumps({"layout": [
-        {"x": pixel.x, "y": pixel.y, "z": pixel.z, "strand": strand, "index": index, "angle": pixel.t}
+        {"x": round(pixel.x, DECIMALS), "y": round(pixel.y, DECIMALS), "z": round(pixel.z, DECIMALS),
+         "strand": strand, "index": index, "angle": round(pixel.t, DECIMALS)}
         for pixel, (strand, index) in zip(blender.pixels, places)
     ]})
 
