@@ -80,7 +80,9 @@ function pyodide(): Plugin {
       server.middlewares.use('/pyodide', (request, response, next) => {
         const name = (request.url ?? '').slice(1).split('?')[0]
         if (!PYODIDE_FILES.includes(name)) return next()
-        response.setHeader('Content-Type', name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream')
+        // Chrome refuses to import pyodide.asm.js unless it arrives as JavaScript
+        const type = name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'
+        response.setHeader('Content-Type', name.endsWith('.wasm') ? 'application/wasm' : type)
         response.end(readFileSync(join(PYODIDE, name)))
       })
     },

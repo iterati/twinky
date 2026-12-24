@@ -3,11 +3,12 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import puppeteer, { type Browser, type Page } from 'puppeteer-core'
-import { build, preview, type PreviewServer } from 'vite'
+import { build, createServer as createDevServer, preview, type PreviewServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { chromium } from './chromium'
 
-// The built page with no twinky: its /ws passed to a port nothing listens on, in headless Chromium
+// The page with no twinky, built and from the dev server: its /ws passed to a port nothing listens on,
+// in headless Chromium
 
 async function freePort(): Promise<number> {
   return new Promise((resolve) => {
@@ -161,5 +162,40 @@ describe('the page with no twinky', () => {
       await page.click(`.simulated [aria-label="${label}"]`)
       await attribute(`.simulated [aria-label="${label}"]`, name, 'true')
     }
+  })
+})
+
+// the dev server serves Pyodide itself, not as the build does, so the engine has to start from it too
+describe('the dev server with no twinky', () => {
+  let cache: string
+  let server: ViteDevServer
+  let browser: Browser
+
+  beforeAll(async () => {
+    // a cache of its own: Listen.test's dev server, running beside this one, would rewrite the shared one
+    cache = mkdtempSync(join(tmpdir(), 'twinky-vite-'))
+    const nothing = await freePort()
+    server = await createDevServer({
+      logLevel: 'silent',
+      cacheDir: cache,
+      server: { port: await freePort(), proxy: { '/ws': { target: `ws://localhost:${nothing}`, ws: true } } },
+    })
+    await server.listen()
+    browser = await puppeteer.launch({
+      executablePath: chromium(),
+      args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
+    })
+  }, 60_000)
+
+  afterAll(async () => {
+    await browser?.close()
+    await server?.close()
+    rmSync(cache, { recursive: true, force: true })
+  })
+
+  it('starts the engine and offers the patterns', { timeout: 60_000 }, async () => {
+    const page = await browser.newPage()
+    await page.goto(server.resolvedUrls!.local[0])
+    await page.waitForSelector('select[aria-label="Pattern"]', { timeout: 50_000 })
   })
 })
