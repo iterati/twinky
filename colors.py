@@ -1,4 +1,5 @@
 from enum import Enum
+from functools import lru_cache
 import math
 from typing import Callable, TypeAlias
 from pytweening import easeInOutCubic
@@ -9,6 +10,9 @@ from utils import coverage, mk_bump
 
 set_color_style('8col')
 # set_color_style('linear')
+# hsl_color is the dearest part of a frame and most patterns ask it the same colour for light after
+# light; it depends on nothing else once the style is set above
+hsl_color = lru_cache(maxsize=1024)(hsl_color)
 
 class Color:
     def __init__(self, w=0.0, h=0.0, s=1.0, l=-1.0):
