@@ -92,5 +92,9 @@ describe('the trimmed Python library', () => {
     for (let k = 0; k < 200; k++) step()
     // and a command that fails still says why
     expect(() => send('nothing', { pattern: state.pattern, feature: 0 })).toThrow("No command 'nothing'")
+    // a traceback through the stripped library still names the file and line, and shows the line
+    expect(() => engine.command('?')).toThrow(
+      /File "\/lib\/python\d+\.zip\/json\/decoder\.py", line \d+, in raw_decode\s+raise JSONDecodeError\("Expecting value"/,
+    )
   })
 })

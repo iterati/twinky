@@ -65,8 +65,14 @@ function engine(): Plugin {
   }
 }
 
+/** Pyodide's lock file with no packages listed: the engine installs none, and the list is most of it. */
+function emptyLock(): string {
+  const { info } = JSON.parse(readFileSync(join(PYODIDE, 'pyodide-lock.json'), 'utf8'))
+  return JSON.stringify({ info, packages: {} }, null, 2)
+}
+
 /** Pyodide at pyodide/ beside the pages, served by the dev server and copied into the build, which
- * trims its Python library to what the engine loads. */
+ * trims its Python library to what the engine loads and empties its lock file. */
 function pyodide(): Plugin {
   return {
     name: 'twinky-pyodide',
@@ -81,7 +87,11 @@ function pyodide(): Plugin {
     async generateBundle() {
       for (const name of PYODIDE_FILES) {
         const source =
-          name === 'python_stdlib.zip' ? await trimmedStdlib(engineFiles()) : readFileSync(join(PYODIDE, name))
+          name === 'python_stdlib.zip'
+            ? await trimmedStdlib(engineFiles())
+            : name === 'pyodide-lock.json'
+              ? emptyLock()
+              : readFileSync(join(PYODIDE, name))
         this.emitFile({ type: 'asset', fileName: `pyodide/${name}`, source })
       }
     },
