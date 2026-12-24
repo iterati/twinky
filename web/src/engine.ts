@@ -1,10 +1,7 @@
 import type { PyodideInterface } from 'pyodide'
 import type { PyProxy } from 'pyodide/ffi'
 import files from 'virtual:engine'
-
-// Where the engine's files go in Pyodide's own file system, and the folder it runs in, as twinky runs
-// in the repo
-const HOME = '/twinky'
+import { putEngine } from './put'
 
 /** browser.Engine, the page's own twinky: the methods the worker calls on it. */
 export type Engine = PyProxy & {
@@ -20,12 +17,7 @@ export type Engine = PyProxy & {
  * the layouts, looks and saves, and pytweening and xled_plus's colours) in Pyodide, and gives its
  * browser module, whose Engine() starts on the simulated cone as twinky --sim starts. */
 export function installEngine(pyodide: PyodideInterface): PyProxy & { Engine(): Engine } {
-  for (const [path, source] of Object.entries(files)) {
-    const file = `${HOME}/${path}`
-    pyodide.FS.mkdirTree(file.slice(0, file.lastIndexOf('/')))
-    pyodide.FS.writeFile(file, source)
-  }
-  pyodide.runPython(`import os, sys\nsys.path.insert(0, ${JSON.stringify(HOME)})\nos.chdir(${JSON.stringify(HOME)})`)
+  putEngine(pyodide, files)
   return pyodide.pyimport('browser')
 }
 

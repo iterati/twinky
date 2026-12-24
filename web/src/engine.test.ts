@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { frameMessage, installEngine } from './engine'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
+const PYTHON = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
 const T0 = 1000
 const STEPS = 112
 
@@ -51,7 +52,7 @@ for k in range(${STEPS}):
 
 function sim(seed: number, to?: number): string {
   const args = ['-c', SIM, String(seed), String(STEPS), ...(to === undefined ? [] : [String(to)])]
-  return execFileSync(`${REPO}/.venv/bin/python`, args, { cwd: REPO, encoding: 'utf8' }).trim()
+  return execFileSync(`${REPO}/.venv/${PYTHON}`, args, { cwd: REPO, encoding: 'utf8' }).trim()
 }
 
 describe('the page engine', () => {

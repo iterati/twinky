@@ -167,8 +167,11 @@ In the page run `browser.py`, `commands.py`, `core.py`, `control.py`, `colors.py
 `streamer.py`, `topologies.py`, `utils.py`, `walk.py` and `wire.py`.
 What both twinky and the page run moved out of those three: the rotation and the commands to
 `commands.py`, the layout, frame and state messages to `wire.py`. Pyodide's own files are copied from
-`node_modules/pyodide` into `dist/pyodide/`, never fetched from a CDN. The first load is about 13 MB
-(under 6 MB gzipped), most of it Pyodide's WebAssembly; the tree's first frame came about 5 seconds
+`node_modules/pyodide` into `dist/pyodide/`, never fetched from a CDN, its Python library
+(`python_stdlib.zip`) trimmed to the modules the engine loads as it starts, and `encodings/`
+(`web/stdlib.ts`; `stdlib.test.ts` runs the remote's commands on it, so a module they need and it
+lacks fails there). The first load is about 12 MB
+(under 4.5 MB gzipped), most of it Pyodide's WebAssembly; the tree's first frame came about 5 seconds
 after the page opened, in headless Chromium on a local server, and then 16 frames a second, as
 `--sim` gives.
 
@@ -350,6 +353,7 @@ lights recentred on the trunk, strays pulled in.
     .venv/bin/ruff check <files>
     pnpm exec vitest run web/src/frame.test.ts web/src/unrolled.test.ts web/src/music.test.ts web/src/remote/remote.test.ts
     pnpm exec vitest run web/src/engine.test.ts   # the page's engine against twinky --sim, in Node
+    pnpm exec vitest run web/src/stdlib.test.ts   # the remote's commands on the trimmed Python library
     pnpm exec vitest run web/src/App.test.ts      # the built page with no twinky, in headless Chromium
     pnpm exec vitest run web/src/Listen.test.ts   # the Listen panel's tab, shared by a stub, in headless Chromium
     pnpm typecheck

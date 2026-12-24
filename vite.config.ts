@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+// forward slashes on Windows too, as the engine's files go to Pyodide by these paths
+import { join } from 'node:path/posix'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { trimmedStdlib } from './web/stdlib'
 
 const ROOT = import.meta.dirname
 // what reaches for the device, the MIDI controller, the server's sockets and threads, or the TUI, which the page's engine
@@ -23,10 +25,13 @@ function list(dir: string, test: (name: string) => boolean): string[] {
  * but those, the layouts, the looks and the saves, and from .venv pytweening and xled_plus's
  * colours, which are pure Python. */
 function engineFiles(): Record<string, string> {
-  const lib = join('.venv', 'lib')
-  const python = list(lib, (name) => name.startsWith('python'))[0]
-  if (!python) throw new Error('No .venv/lib/python*: make the venv and install requirements.txt (README)')
-  const site = join(python, 'site-packages')
+  // a venv on Windows has no python3.x folder
+  const python =
+    process.platform === 'win32' ? join('.venv', 'Lib') : list('.venv/lib', (name) => name.startsWith('python'))[0]
+  const site = python && join(python, 'site-packages')
+  if (!site || !existsSync(join(ROOT, site))) {
+    throw new Error('No site-packages in .venv: make the venv and install requirements.txt (README)')
+  }
   const paths = [
     ...list('.', (name) => name.endsWith('.py') && !OUT_OF_PAGE.includes(name)),
     ...['layouts', 'looks', 'saves'].flatMap((dir) => list(dir, (name) => name.endsWith('.json'))),
@@ -57,7 +62,8 @@ function engine(): Plugin {
   }
 }
 
-/** Pyodide at pyodide/ beside the pages, served by the dev server and copied into the build. */
+/** Pyodide at pyodide/ beside the pages, served by the dev server and copied into the build, which
+ * trims its Python library to what the engine loads. */
 function pyodide(): Plugin {
   return {
     name: 'twinky-pyodide',
@@ -69,9 +75,11 @@ function pyodide(): Plugin {
         response.end(readFileSync(join(PYODIDE, name)))
       })
     },
-    generateBundle() {
+    async generateBundle() {
       for (const name of PYODIDE_FILES) {
-        this.emitFile({ type: 'asset', fileName: `pyodide/${name}`, source: readFileSync(join(PYODIDE, name)) })
+        const source =
+          name === 'python_stdlib.zip' ? await trimmedStdlib(engineFiles()) : readFileSync(join(PYODIDE, name))
+        this.emitFile({ type: 'asset', fileName: `pyodide/${name}`, source })
       }
     },
   }

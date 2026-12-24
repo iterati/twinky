@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import Remote from './Remote'
+// the extension, as where names differ only in case ./Remote is remote.ts's too
+import Remote from './Remote.jsx'
 import './remote.css'
 
 createRoot(document.getElementById('root')!).render(
