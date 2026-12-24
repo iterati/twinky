@@ -1,5 +1,7 @@
 import { loadPyodide } from 'pyodide'
+import type { PyProxy } from 'pyodide/ffi'
 import { frameMessage, installEngine } from './engine'
+import { openEngine } from './open'
 
 // The simulated tree, when no twinky.py answers: twinky's own engine under Pyodide, which sends the
 // page what twinky's server would (the layout and the state as text, then each frame's bytes) and takes
@@ -13,7 +15,9 @@ const fail = (e: unknown) => post(JSON.stringify({ error: (e as Error).message }
 try {
   // Pyodide's files beside the pages, as the build has them
   const pyodide = await loadPyodide({ indexURL: new URL('../pyodide/', self.location.href).href })
-  const engine = installEngine(pyodide).Engine()
+  installEngine(pyodide)
+  const opened = Date.now() / 1000
+  const { engine, first } = openEngine(pyodide, opened)
   self.onmessage = (event: MessageEvent<string>) => {
     // a command that fails is dropped, the tree playing on, as twinky's server drops it
     try {
@@ -24,11 +28,10 @@ try {
   }
   post(engine.layout)
   const frame = engine.frame
-  engine.init()
-  let next = Date.now() / 1000 + frame
-  const tick = () => {
+  let next = opened + frame
+  const tick = (message?: PyProxy) => {
     try {
-      post(frameMessage(engine.step()))
+      post(frameMessage(message ?? engine.step()))
       const state = engine.changed_state()
       if (state !== undefined) post(state)
     } catch (e) {
@@ -40,7 +43,7 @@ try {
     next = delay < -frame ? now + frame : next + frame
     setTimeout(tick, Math.max(delay, 0) * 1000)
   }
-  tick()
+  tick(first)
 } catch (e) {
   fail(e)
 }

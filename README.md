@@ -158,6 +158,11 @@ Listen panel says it needs twinky.py. While simulating, the page looks for twink
 (not on an HTTPS page, which twinky never serves) and goes live once it answers. Served from a
 folder (`base: './'`), `dist/` works from any path, such as the site's `/twinky/`.
 
+The tree shows before Python does: the build runs the engine once and bakes its layout and first frame
+into the page (`web/bake.ts`), which draws them as soon as it decides to simulate. The page's engine
+opens on the same shuffle (`web/src/open.ts`), so its first frame is the one on screen and it plays on
+from there; after that frame its rolls are fresh each visit.
+
 `browser.py` is the engine's face to the page. The build packs, as the files are when it runs, every
 `.py` in the repo but `device.py`, `server.py` and `twinky.py` (the device, the server's sockets and
 threads, and the TUI), with `layouts/`, `looks/` and `saves/`, and from `.venv` pytweening and
@@ -171,9 +176,8 @@ What both twinky and the page run moved out of those three: the rotation and the
 (`python_stdlib.zip`) trimmed to the modules the engine loads as it starts, and `encodings/`
 (`web/stdlib.ts`; `stdlib.test.ts` runs the remote's commands on it, so a module they need and it
 lacks fails there). The first load is about 12 MB
-(under 4.5 MB gzipped), most of it Pyodide's WebAssembly; the tree's first frame came about 5 seconds
-after the page opened, in headless Chromium on a local server, and then 16 frames a second, as
-`--sim` gives.
+(under 4.5 MB gzipped), most of it Pyodide's WebAssembly, which the baked tree doesn't wait for. The
+engine then gives 16 frames a second, as `--sim` does.
 
 ## Music
 
