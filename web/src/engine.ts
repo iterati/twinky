@@ -14,11 +14,9 @@ export type Engine = PyProxy & {
 }
 
 /** Puts the engine's files (twinky's .py but those that reach for the device, the server or the TUI,
- * the layouts, looks and saves, and pytweening and xled_plus's colours) in Pyodide, and gives its
- * browser module, whose Engine() starts on the simulated cone as twinky --sim starts. */
-export function installEngine(pyodide: PyodideInterface): PyProxy & { Engine(): Engine } {
+ * the layouts, looks and saves, and pytweening and xled_plus's colours) in Pyodide. */
+export function installEngine(pyodide: PyodideInterface): void {
   putEngine(pyodide, files)
-  return pyodide.pyimport('browser')
 }
 
 /** A frame's message as the server sends it, out of Python's bytes. */

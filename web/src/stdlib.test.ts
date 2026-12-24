@@ -35,7 +35,8 @@ describe('the trimmed Python library', () => {
     const zip = join(dir, 'python_stdlib.zip')
     writeFileSync(zip, await trimmedStdlib(files))
     const pyodide = await loadPyodide({ stdLibURL: zip })
-    engine = installEngine(pyodide).Engine()
+    installEngine(pyodide)
+    engine = pyodide.pyimport('browser').Engine()
     // the same knobs rolled each run
     pyodide.runPython('import random\nrandom.seed(7)')
     engine.init(time)
