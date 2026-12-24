@@ -1,16 +1,11 @@
-import { loadPyodide } from 'pyodide'
-import { putEngine } from './src/put'
+import { buildEngine } from './bake'
 
-// Starts the engine and steps a frame, notes which of the library's modules that took, then writes a
-// zip of those alone, without their comments and docstrings. A codec is looked up by name only when
-// text first asks for it, so the ones kept are listed: asking the page for any other fails. The modules
-// are noted before zipfile and tokenize, which the engine doesn't need, are imported
+// Once the engine is open, notes which of the library's modules that took, then writes a zip of those
+// alone, without their comments and docstrings. A codec is looked up by name only when text first asks
+// for it, so the ones kept are listed: asking the page for any other fails. The modules are noted before
+// zipfile and tokenize, which the engine doesn't need, are imported
 const TRIM = String.raw`
-import sys, browser
-engine = browser.Engine()
-engine.init(0.0)
-engine.step(0.0)
-engine.changed_state()
+import sys
 library = next(path for path in sys.path if path.endswith(".zip"))
 loaded = {
     file[len(library) + 1:]
@@ -56,8 +51,11 @@ out.getvalue()
 
 /** Pyodide's python_stdlib.zip cut to what the engine, of these files, loads, and stripped. */
 export async function trimmedStdlib(files: Record<string, string>): Promise<Uint8Array> {
-  const pyodide = await loadPyodide()
-  putEngine(pyodide, files)
+  const { pyodide, engine, first } = await buildEngine(files)
+  // the state's message too, for the modules that takes
+  engine.changed_state()
+  first.destroy()
+  engine.destroy()
   const bytes = pyodide.runPython(TRIM)
   const zip = bytes.toJs() as Uint8Array
   bytes.destroy()

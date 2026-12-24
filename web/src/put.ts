@@ -1,7 +1,7 @@
 import type { PyodideInterface } from 'pyodide'
 
 // Where the engine's files go in Pyodide's own file system, and the folder it runs in, as twinky runs
-// in the repo. Apart from engine.ts, as the build puts them too (stdlib.ts), where virtual:engine
+// in the repo. Apart from engine.ts, as the build puts them too (bake.ts), where virtual:engine
 // can't be imported
 const HOME = '/twinky'
 
