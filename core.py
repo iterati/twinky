@@ -11,7 +11,7 @@ from drive import Drive
 from layout import normalize
 from music import BeatClock, Sound
 from param import getv, Curve
-from streamer import Streamer, StreamerValue, getv_streamers
+from streamer import RandomColorStreamerFunc, Streamer, StreamerValue, getv_streamers
 from utils import coverage
 from walk import Walk
 
@@ -618,15 +618,28 @@ class Blender:
                 if effects["flux"] and "flux" not in suppress:
                     color.h += grain("flux", pixel.idx) - (effects["flux"] / 2)
 
-                # each soft sparkle or streamer edge splits the color into a part with and a part without
+                # each soft sparkle or streamer edge splits the color into a part with and a part without.
+                # A random-hue streamer draws for every part, so under Confetti's dozens a part with no
+                # weight is kept as (0, how many parts it stands for): built one by one they double with
+                # each streamer over the light
                 parts = [(weight, color)]
                 if sparkle and "sparkles" not in suppress:
                     parts = [(weight * (1 - sparkle), color), (weight * sparkle, pattern.sparkle_func(color))]
                 if "streamers" not in suppress:
                     for streamer, c in covering:
+                        random_hue = isinstance(streamer.func, RandomColorStreamerFunc)
                         split = []
                         for part_weight, part_color in parts:
-                            split.append((part_weight * (1 - c), part_color))
+                            if random_hue and not part_weight:
+                                # the draws the parts would have made, two 32-bit words each as
+                                # random.random takes, so the hues after them are the same. A Color
+                                # still here is one part, which a sparkle left nothing of
+                                stands_for = part_color if isinstance(part_color, int) else 1
+                                random.getrandbits(64 * stands_for)
+                                split.append((0.0, 2 * stands_for))
+                                continue
+                            without = part_weight * (1 - c)
+                            split.append((0.0, 1) if random_hue and not without else (without, part_color))
                             split.append((part_weight * c, streamer.func(part_color, t, blend_h)))
                         parts = split
 
