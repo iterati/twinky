@@ -81,6 +81,39 @@ describe('the page with no twinky', () => {
     rmSync(dist, { recursive: true, force: true })
   })
 
+  it('draws the baked tree with Pyodide never answering', { timeout: 60_000 }, async () => {
+    let asked = 0
+    const stalled = await preview({
+      logLevel: 'silent',
+      build: { outDir: dist },
+      preview: { port: await freePort() },
+      plugins: [
+        {
+          name: 'stall-pyodide',
+          configurePreviewServer(s) {
+            s.middlewares.use('/pyodide', () => asked++)
+          },
+        },
+      ],
+    })
+    const waiting = await browser.newPage()
+    try {
+      await waiting.setViewport({ width: 1280, height: 800 })
+      // no /ws here, so the page simulates once its try fails
+      await waiting.goto(stalled.resolvedUrls!.local[0])
+      await expect.poll(() => asked, { timeout: 30_000 }).toBeGreaterThan(0)
+      await waiting.waitForSelector('canvas')
+      await expect.poll(() => lit(waiting), { timeout: 10_000 }).toBeGreaterThan(0.002)
+      expect(await waiting.$eval('header .status', (s) => s.textContent)).toContain('Starting it.')
+      expect(await waiting.$('select[aria-label="Pattern"]')).toBeNull()
+    } finally {
+      await waiting.close()
+      const http = stalled.httpServer as import('node:http').Server
+      http.closeAllConnections()
+      await stalled.close()
+    }
+  })
+
   it('simulates the tree, says so, and draws it', { timeout: 60_000 }, async () => {
     await page.waitForSelector('select[aria-label="Pattern"]', { timeout: 50_000 })
     expect(await page.$eval('header .status', (s) => s.textContent)).toContain(

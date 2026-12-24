@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path/posix'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { bakeOpening } from './web/bake'
 import { trimmedStdlib } from './web/stdlib'
 
 const ROOT = import.meta.dirname
@@ -47,17 +48,19 @@ function engineFiles(): Record<string, string> {
   ])
 }
 
-/** virtual:engine, the engine's files, read as the page builds. */
+/** virtual:engine, the engine's files, read as the page builds, and virtual:opening, what that engine
+ * opens with. */
 function engine(): Plugin {
-  const id = 'virtual:engine'
+  const ids = ['virtual:engine', 'virtual:opening']
   return {
     name: 'twinky-engine',
-    resolveId: (source) => (source === id ? '\0' + id : undefined),
-    load(source) {
-      if (source !== '\0' + id) return
+    resolveId: (source) => (ids.includes(source) ? '\0' + source : undefined),
+    async load(source) {
+      const id = ids.find((id) => source === '\0' + id)
+      if (!id) return
       const files = engineFiles()
       for (const path of Object.keys(files)) if (existsSync(join(ROOT, path))) this.addWatchFile(join(ROOT, path))
-      return `export default ${JSON.stringify(files)}`
+      return `export default ${JSON.stringify(id === 'virtual:opening' ? await bakeOpening(files) : files)}`
     },
   }
 }

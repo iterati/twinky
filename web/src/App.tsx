@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import opening from 'virtual:opening'
 import { decodeFrame, type Layout } from './frame'
 import Listen from './Listen'
 import type { State } from './remote/remote'
@@ -10,6 +11,7 @@ import Tree, { type View } from './Tree'
 const COME_BACK = 3000
 const RETRY = 1000
 const LOOK_AGAIN = 5000
+const OPENING_FRAME = Uint8Array.from(atob(opening.frame), (c) => c.charCodeAt(0)).buffer
 
 // connecting on load; live while twinky answers; dropped while it may come back; simulated, twinky's
 // engine running in the page
@@ -37,13 +39,16 @@ export default function App() {
     // a page from the site, over HTTPS, has no twinky to find
     const local = location.protocol !== 'https:'
 
-    const receive = (event: MessageEvent<string | ArrayBuffer>) => {
-      if (typeof event.data !== 'string') {
-        decodeFrame(event.data, colors.current)
+    let shown = '' // the layout's message on screen
+    const receive = (data: string | ArrayBuffer) => {
+      if (typeof data !== 'string') {
+        decodeFrame(data, colors.current)
         return
       }
-      const message = JSON.parse(event.data) as { layout?: Layout; state?: State; error?: string }
-      if (message.layout) {
+      const message = JSON.parse(data) as { layout?: Layout; state?: State; error?: string }
+      // the same layout again keeps the tree and its camera as they are
+      if (message.layout && data !== shown) {
+        shown = data
         colors.current = new Float32Array(message.layout.length * 3)
         setLayout(message.layout)
       }
@@ -52,8 +57,13 @@ export default function App() {
     }
 
     const simulate = () => {
+      // with no tree on screen yet, the baked one until the engine, which opens on it, plays on
+      if (!shown) {
+        receive(opening.layout)
+        receive(OPENING_FRAME)
+      }
       const w = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })
-      w.onmessage = receive
+      w.onmessage = (event: MessageEvent<string | ArrayBuffer>) => receive(event.data)
       // a worker that never loads
       w.onerror = (event) => setError(event.message || 'the engine did not load')
       worker = w
@@ -96,7 +106,7 @@ export default function App() {
           answered = true
           live(ws)
         }
-        receive(event)
+        receive(event.data)
       }
       ws.onclose = () => {
         socket = null
@@ -131,7 +141,7 @@ export default function App() {
         {mode === 'simulated' ? (
           <span className="status">
             Simulated tree: no twinky.py answered. Run twinky.py to play your tree live.
-            {error ? ` It failed: ${error}` : !layout && ' Starting it.'}
+            {error ? ` It failed: ${error}` : !state && ' Starting it.'}
           </span>
         ) : mode === 'dropped' ? (
           <span className="status">twinky stopped: waiting for it to come back</span>
