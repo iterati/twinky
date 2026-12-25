@@ -304,21 +304,17 @@ class Menu:
         elif key in [ord('-'), ord('_')] :
             if self.selected_column == 1:
                 controls = self.features[self.selected_row[1]].controls
-                idxs = [i for i, c in enumerate(controls)]
-                if len(idxs) > 0:
-                    self.queue.put(set_option(self.selected_row[1], idxs[0], 1))
+                if controls:
+                    self.queue.put(set_option(self.selected_row[1], 0, 1))
                     self.selected_row[2] = 0
             elif self.selected_column == 2:
                 self.queue.put(change_option(self.selected_row[1], self.selected_row[2], -1))
         elif key in [ord('='), ord('+')] :
             if self.selected_column == 1:
                 controls = self.features[self.selected_row[1]].controls
-                idxs = [i for i, c in enumerate(controls)]
-                if len(idxs) > 0:
-                    self.queue.put(set_option(self.selected_row[1], idxs[0], 0))
+                if controls:
+                    self.queue.put(set_option(self.selected_row[1], 0, 0))
                     self.selected_row[2] = 0
-                self.queue.put(set_option(self.selected_row[1], 0, 0))
-                self.selected_row[2] = 0
             elif self.selected_column == 2:
                 self.queue.put(change_option(self.selected_row[1], self.selected_row[2], 1))
         return False

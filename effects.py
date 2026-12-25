@@ -138,7 +138,7 @@ class Effect(BaseColor):
         if self.last is None or t < self.last:
             self.points = [(p.x, p.y, p.z) for p in pixels]
             self.surface = surface_radius(self.points)
-            self.low = self.mid = self.high = 0.5
+            self.low = self.high = 0.5
             self.beat_at = None
             self.reset()
             self.last = t
@@ -151,7 +151,6 @@ class Effect(BaseColor):
         if sound is not None:
             glide = 1 - math.exp(-dt / BAND_GLIDE)
             self.low += (sound.low - self.low) * glide
-            self.mid += (sound.mid - self.mid) * glide
             self.high += (sound.high - self.high) * glide
         if beat is not None:
             self.beat_at = t

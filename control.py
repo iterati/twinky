@@ -74,7 +74,6 @@ FRACS = [Option(n, v) for n, v in [
 INTS16 = [Option(str(v), v) for v in range(1, 7)]
 INTS26 = INTS16[1:] 
 INTS18 = [Option(str(v), v) for v in range(1, 9)]
-INTS28 = INTS18[1:]
 HALVES053 = [Option(str(v * 0.5), v * 0.5) for v in range(1, 7)]
 HALVES056 = HALVES053 + [Option(str(v), v) for v in range(4, 7)]
 DIRECTIONS = [Option("\u21ba ", 1), Option("\u21bb ", -1)]

@@ -9,14 +9,6 @@ class Topology:
     def __call__(self, t: float) -> TopologyFunc:
         return lambda pixel_t, pixel_y: pixel_t
 
-class SpinTopology(Topology):
-    def __init__(self, angle: Param):
-        self.angle = angle
-
-    def __call__(self, t: float) -> TopologyFunc:
-        angle = getv(self.angle, t)
-        return lambda pixel_t, pixel_y: (pixel_t + angle) % 1
-
 class SpiralTopology(Topology):
     def __init__(self, turn: Param, mid: Param=0):
         self.turn = turn

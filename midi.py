@@ -441,7 +441,6 @@ PAD_HITS = ["flash", "flicker", "sparkles", "hue"]
 # in autopilot either deck's pads play the walk: a random pattern, a feature shuffled, the walk on or
 # paused (lit while walking), a step now
 AUTOPILOT_PADS = [random_pattern, shuffle_a_feature, pauseplay, nudge]
-AUTOPILOT_PAD_NAMES = ["random pattern", "shuffle", "walk / pause", "nudge"]
 
 def pitch_speed(value: int) -> float:
     """A deck's speed for its pitch fader's 14-bit value: 1x round the middle, out to FASTEST_DECK at
