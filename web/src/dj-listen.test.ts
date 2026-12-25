@@ -111,7 +111,7 @@ describe('listening to a tab on the DJ page', () => {
     twinky?.stdin.end()
     if (twinky && twinky.exitCode === null) await new Promise((resolve) => twinky.on('exit', resolve))
     rmSync(dist, { recursive: true, force: true })
-  })
+  }, 120_000)
 
   /** A fresh DJ page, with the tab's audio shared or not, after Listen to a tab. */
   async function share(audio: boolean) {

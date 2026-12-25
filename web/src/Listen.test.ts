@@ -95,7 +95,7 @@ describe('listening to a tab', () => {
   afterAll(async () => {
     await browser?.close()
     await server?.close()
-  })
+  }, 60_000)
 
   /** A fresh panel, with the tab's audio shared or not, after Listen to a tab. */
   async function share(audio: boolean) {
