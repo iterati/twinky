@@ -36,13 +36,17 @@ def pick(pattern, **picks):
 @pytest.mark.parametrize("seed", [1, 2, 3])
 @pytest.mark.parametrize("cls", HINTS, ids=name)
 def test_hint_through_a_change(cls, seed):
-    # 60 s of the hint, its 6 s change into the next one, and 4 s after
+    # 60 s of the hint, its 6 s change into the next one, and 4 s after; seeds 2 and 3 are for
+    # other random picks, and have only 6 s of the hint to save time
     random.seed(seed)
     other = next_hint(cls)
     b = blender([cls(), other()])
+    end = 70
+    if seed != 1:
+        b.pattern_length, end = 6.0, 16
     changed = False
     lit = 0.0
-    for t, frame in frames(b, 0, 70):
+    for t, frame in frames(b, 0, end):
         assert len(frame) == 800
         assert in_range(frame), f"{t}"
         assert [len(interface.frames[-1]) for interface in b.lights.interfaces] == [1600, 1600]
