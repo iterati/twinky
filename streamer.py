@@ -116,20 +116,24 @@ class Streamer:
     def alive(self, t):
         return t < self.initial_t + self.lifetime
 
-    def place(self, t) -> tuple[float, float]:
-        # once a frame: the bottom of its length, and its angle
+    def place(self, t) -> tuple[float, float, float, float]:
+        # once a frame: the heights between which it covers anything, the bottom of its length, and
+        # its angle. A light outside those heights isn't asked for its coverage: most are outside,
+        # and the call alone costs more than the test
         s = (t - self.initial_t) / self.lifetime
         if self.reverse:
             miny = -self.length + (s * (1 + self.length))
         else:
             miny = 1 - (s * (1 + self.length))
-        return miny, getv(self.angle, t)
+        return miny - EDGE_Y, miny + self.length + EDGE_Y, miny, getv(self.angle, t)
 
     def coverage(self, pixel, miny, angle) -> float:
-        if not miny - EDGE_Y < pixel.y < miny + self.length + EDGE_Y:
+        mino = ((pixel.y * self.spin * self.spin_dir) + angle) % 1
+        # most lights at its height are round the trunk from it, known without measuring: the light's
+        # far edge is past its start by more than it and the light are wide (and a rounding error)
+        if self.width + EDGE_T + 1e-9 < (pixel.t + (EDGE_T / 2) - mino) % 1 < 1 - 1e-9:
             return 0.0
         along = coverage(pixel.y, miny, miny + self.length, EDGE_Y, wrap=False)
-        mino = ((pixel.y * self.spin * self.spin_dir) + angle) % 1
         return along * coverage(pixel.t, mino, mino + self.width, EDGE_T)
 
     def __repr__(self):
