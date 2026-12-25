@@ -146,6 +146,9 @@ describe('the page with no twinky', () => {
     // the rotation starts paused, as twinky --sim does
     await attribute('.simulated [aria-label="Walk On"]', 'aria-checked', 'false')
     await attribute(back, 'disabled', '')
+    // Stay before Nudge: 3% of steps change the pattern (walk.py CHANGE), and Fireworks' pin with it
+    await page.click('.simulated [aria-label="Walk Stay"]')
+    await attribute('.simulated [aria-label="Walk Stay"]', 'aria-checked', 'true')
     await page.click('.simulated .walk-steps button:last-child') // Nudge
     await attribute(back, 'disabled', null)
     await page.click(back)
@@ -155,7 +158,6 @@ describe('the page with no twinky', () => {
       [...document.querySelectorAll('.simulated .stepper .value')].some((v) => v.textContent === 'Pace: brisk'),
     )
     for (const [label, name] of [
-      ['Walk Stay', 'aria-checked'],
       ['Pin Fireworks', 'aria-pressed'],
       ['Walk On', 'aria-checked'],
     ]) {
@@ -191,7 +193,8 @@ describe('the dev server with no twinky', () => {
     await browser?.close()
     await server?.close()
     rmSync(cache, { recursive: true, force: true })
-  })
+    // closing takes about 0.1 s (nearly all the browser), but in one full run it passed the 10 s default
+  }, 60_000)
 
   it('starts the engine and offers the patterns', { timeout: 60_000 }, async () => {
     const page = await browser.newPage()
