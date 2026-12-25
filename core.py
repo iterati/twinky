@@ -237,7 +237,6 @@ class Blender:
         lights_layout = [light for interface in lights.interfaces for light in interface.layout]
         self.pixels = [Pixel(idx, **light) for idx, light in enumerate(normalize(lights_layout))]
         self.noise = {name: SmoothNoise(len(self.pixels)) for name in ["flash", "flicker", "flitter", "flux"]}
-        self.running = False
         pattern = self.patterns[
             start_idx
             if start_idx is not None else
@@ -400,7 +399,6 @@ class Blender:
         self.run = Run(self.pattern, t)
         self.change = None
         self.walk.last_step = t
-        self.running = True
 
     def _listen(self, t: float):
         """Reads the beat clock for the frame at t: the sound, the beat the frame is nearest, and the
@@ -865,12 +863,3 @@ class Blender:
             start = end
         if self.on_frame is not None:
             self.on_frame(b"".join(sent))
-
-    def animate(self):
-        start_time = time.time()
-        self.init(start_time)
-        next_frame = start_time + FRAME
-        while self.running:
-            colors = self.render(time.time())
-            self.write(colors)
-            next_frame = wait_for(next_frame)
