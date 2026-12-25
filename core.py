@@ -6,6 +6,7 @@ import random
 import time
 from typing import Callable
 
+from colors import Color
 from control import MusicFeature, WiredPattern
 from drive import Drive
 from layout import normalize
@@ -31,6 +32,8 @@ PALETTE_GLIDE = 8.0
 FLASH_DECAY = (0.4, 0.12)
 SECTORS = 4
 SECTOR_EDGE = 0.05
+# the share of a light too small to see, so what is under it needn't be coloured
+HIDDEN = 1e-6
 # With Feel: a control's glide from groove to drive, a change's length in groove, and in drive
 # the bars a change lasts, from one bar line to another
 FEEL_GLIDE = (2.0, 0.25)
@@ -547,6 +550,47 @@ class Blender:
             fade += ((1 - age) ** 2 - fade) * feel
         return fade
 
+    @staticmethod
+    def _paint(parts: list[tuple[float, Color]], color: Color, covering: list[tuple[Streamer, float]],
+               t: float, blend_h: float) -> list[tuple[float, Color]]:
+        """Random-hue streamers over a light's parts, one laid over the last: each takes its coverage
+        of the light in one hue and leaves the rest of what was under it, so n streamers make n parts
+        and not 2^n. Confetti's set w, s and l as well as the hue, so their colour owes
+        nothing to what is under them.
+
+        The random stream moves on as if every part still drew a hue of its own, so the streamers
+        launched after are the same. The one hue taken is the draw of the part that covered the most,
+        which where the edges beneath are sharp is the only part there was."""
+        # the lowest streamer to show, under those that together leave some of the light
+        lowest = len(covering)
+        left = 1.0
+        while lowest and left > HIDDEN:
+            lowest -= 1
+            left *= 1 - covering[lowest][1]
+
+        under = len(parts)  # 1, or 2 with a sparkle: without it and with it
+        most = max(range(under), key=lambda i: parts[i][0])
+        painted = []
+        for i, (streamer, c) in enumerate(covering):
+            # two 32-bit words a draw, as random.random takes
+            if i < lowest:
+                random.getrandbits(64 * under)  # hidden: its draws, and no colour
+            else:
+                random.getrandbits(64 * most)
+                painted.append((c, streamer.func(color, t, blend_h)))
+                random.getrandbits(64 * (under - most - 1))
+            under *= 2
+            most = (most * 2) + (c > 0.5)
+
+        # from the top down: each streamer has its coverage of what those over it left
+        weight = sum(part_weight for part_weight, _ in parts)
+        left = 1.0  # of the light, under every streamer so far
+        laid = []
+        for c, streamer_color in reversed(painted):
+            laid.append((weight * left * c, streamer_color))
+            left *= 1 - c
+        return [(part_weight * left, part_color) for part_weight, part_color in parts] + laid
+
     def _render(self, run: Run, now: float) -> list[WRGB]:
         pattern = run.pattern
         t = now - run.start
@@ -599,10 +643,14 @@ class Blender:
 
             sparkle = self._sparkle(run, pixel.idx, t)
             covering = []
-            for streamer, miny, angle in streamers:
-                c = streamer.coverage(pixel, miny, angle)
-                if c > 0:
-                    covering.append((streamer, c))
+            y = pixel.y
+            for streamer, low, high, miny, angle in streamers:
+                if low < y < high:
+                    c = streamer.coverage(pixel, miny, angle)
+                    if c > 0:
+                        covering.append((streamer, c))
+            # a pattern's streamers are all of one kind, so the first tells
+            random_hues = bool(covering) and isinstance(covering[0][0].func, RandomColorStreamerFunc)
 
             w = r = g = b = 0.0
             for weight, color, suppress in pattern.base_color(t, blend_h, spread_h, pixel_t, pixel.y, pixel):
@@ -618,30 +666,20 @@ class Blender:
                 if effects["flux"] and "flux" not in suppress:
                     color.h += grain("flux", pixel.idx) - (effects["flux"] / 2)
 
-                # each soft sparkle or streamer edge splits the color into a part with and a part without.
-                # A random-hue streamer draws for every part, so under Confetti's dozens a part with no
-                # weight is kept as (0, how many parts it stands for): built one by one they double with
-                # each streamer over the light
+                # each soft sparkle or streamer edge splits the color into a part with and a part without
                 parts = [(weight, color)]
                 if sparkle and "sparkles" not in suppress:
                     parts = [(weight * (1 - sparkle), color), (weight * sparkle, pattern.sparkle_func(color))]
-                if "streamers" not in suppress:
-                    for streamer, c in covering:
-                        random_hue = isinstance(streamer.func, RandomColorStreamerFunc)
-                        split = []
-                        for part_weight, part_color in parts:
-                            if random_hue and not part_weight:
-                                # the draws the parts would have made, two 32-bit words each as
-                                # random.random takes, so the hues after them are the same. A Color
-                                # still here is one part, which a sparkle left nothing of
-                                stands_for = part_color if isinstance(part_color, int) else 1
-                                random.getrandbits(64 * stands_for)
-                                split.append((0.0, 2 * stands_for))
-                                continue
-                            without = part_weight * (1 - c)
-                            split.append((0.0, 1) if random_hue and not without else (without, part_color))
-                            split.append((part_weight * c, streamer.func(part_color, t, blend_h)))
-                        parts = split
+                if covering and "streamers" not in suppress:
+                    if random_hues:
+                        parts = self._paint(parts, color, covering, t, blend_h)
+                    else:
+                        for streamer, c in covering:
+                            split = []
+                            for part_weight, part_color in parts:
+                                split.append((part_weight * (1 - c), part_color))
+                                split.append((part_weight * c, streamer.func(part_color, t, blend_h)))
+                            parts = split
 
                 for weight, color in parts:
                     if weight > 0:

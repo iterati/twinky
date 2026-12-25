@@ -51,5 +51,10 @@ def coverage(x, start, end, edge, wrap=True):
     lo, hi = x - edge / 2, x + edge / 2
     covered = 0.0
     for shift in (-1, 0, 1) if wrap else (0,):
-        covered += max(0.0, min(hi, end + shift) - max(lo, start + shift))
-    return min(1.0, covered / edge)
+        # spelt out, as calls to max and min are most of this function's time, and it runs for every
+        # streamer near every light
+        top, bottom = end + shift, start + shift
+        over = (hi if hi < top else top) - (lo if lo > bottom else bottom)
+        if over > 0:
+            covered += over
+    return covered / edge if covered < edge else 1.0
