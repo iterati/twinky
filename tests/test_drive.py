@@ -408,7 +408,7 @@ def test_the_shown_layers_are_what_each_pattern_shows():
             pattern.randomize()
             b.load(0, pattern)
             run_ = b.decks[0].run
-            for _ in range(5):  # a few moments, as streamers and fireworks come and go
+            for _ in range(5):  # a few moments, as streamers come and go
                 play(b, 0.7)
                 for name in ("hue", "flux", "flash", "spin"):
                     key = (pattern.name, name)

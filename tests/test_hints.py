@@ -1,6 +1,6 @@
-"""The three hints on the simulated tree: T1a's pattern cases (through a change, every option, the
+"""The two hints on the simulated tree: T1a's pattern cases (through a change, every option, the
 seam), their soft edges, their colour as linear light, their clock in beats, and the music's links;
-their sweeps, layers, Ride and tick, that each keeps changing over a minute, and his layers on them."""
+their sweeps, layers and Ride, that each keeps changing over a minute, and his layers on them."""
 import json
 import os
 import random
@@ -11,7 +11,7 @@ import pytest
 import commands
 import look
 from core import Pixel
-from hints import HINTS, TICK, HiddenField, Hint, HintFeature, PaletteColor, Slices, Wash, tick
+from hints import HINTS, HiddenField, Hint, HintFeature, PaletteColor, Wash
 from palette import oklch_to_linear
 from param import getv
 from support import FRAME, blender, frames, in_range, quiet
@@ -24,7 +24,7 @@ def next_hint(cls):
     return HINTS[(HINTS.index(cls) + 1) % len(HINTS)]
 
 def pick(pattern, **picks):
-    """Sets the hint's own controls by name, Count="6" and so on, and saves it as configured so a
+    """Sets the hint's own controls by name, Lattice="1/4" and so on, and saves it as configured so a
     change doesn't randomize it again."""
     for control in pattern.features[0].controls:
         if control.name.lower() in picks:
@@ -81,7 +81,7 @@ def test_seam_at_angle_0(cls, seed):
     pattern.randomize()
     quiet(pattern)
     b = blender([pattern, next_hint(cls)()])
-    eps = 0.00002
+    eps = 0.00001
     b.pixels = []
     for i in range(19):
         for t in [eps, 1 - eps]:
@@ -94,11 +94,7 @@ def test_seam_at_angle_0(cls, seed):
             worst = max(worst, *(abs(x - y) for x, y in zip(a, c)))
     assert worst <= 16
 
-SLICES = {"count": "6", "period": "16", "motion": "glide", "lean": "1", "lean period": "32", "softness": "1/2"}
 FASTEST = {
-    "Slices around": (Slices, {"axis": "around"} | SLICES),
-    "Slices up": (Slices, {"axis": "up"} | SLICES),
-    "Slices leaned": (Slices, {"axis": "leaned"} | SLICES),
     "Hidden Field": (HiddenField, {"lattice": "1/4", "period": "128", "twinkle": "4", "reveal": "1",
                                    "reveal period": "16"}),
 }
@@ -139,7 +135,7 @@ def test_the_palettes_colour_reaches_the_lights_as_linear_light():
 
 def test_a_hints_periods_count_beats_while_music_plays_and_seconds_otherwise():
     pattern = pick(Wash(), period="16")
-    b = blender([pattern, Slices()])
+    b = blender([pattern, HiddenField()])
     running = pattern.features[0].running
     for _ in frames(b, 0, 4):
         pass
@@ -152,7 +148,7 @@ def test_a_hints_periods_count_beats_while_music_plays_and_seconds_otherwise():
 
 def test_the_beat_flash_shows_on_a_hint():
     random.seed(10)
-    b = blender([pick(Wash(), wave="cos"), Slices()])
+    b = blender([pick(Wash(), wave="cos"), HiddenField()])
     b.beat = FakeClock(120.0, 0.0, drive=0.0)
     music(b, flash="whole tree", palette="Off", spin_lock="off")
     level = {t: sum(map(sum, frame)) / len(frame) for t, frame in frames(b, 0, 4)}
@@ -161,7 +157,7 @@ def test_the_beat_flash_shows_on_a_hint():
         assert level[beat + FRAME] < level[beat]
 
 def test_the_spin_lock_turns_a_hint():
-    b = blender([pick(Slices(), period="64"), Wash()])
+    b = blender([pick(Wash(), axis="round"), HiddenField()])
     b.beat = FakeClock(120.0, 0.0)
     music(b, flash="off", spin_lock="4 bars")
     for _ in frames(b, 0, 12):
@@ -192,14 +188,14 @@ def test_the_hints_join_the_rotation(tmp_path, monkeypatch):
     monkeypatch.setattr(commands, "SAVES", str(tmp_path))
     monkeypatch.setattr(look, "LOOKS", str(tmp_path / "looks"))
     names = [p.name for p in commands.start_patterns()]
-    assert names[10:13] == ["Wash", "Slices", "Hidden Field"]
-    assert len(set(names)) == 23
+    assert names[10:12] == ["Wash", "Hidden Field"]
+    assert len(set(names)) == 13
 
 def test_a_curved_knob_sweeps_between_its_values_over_its_period():
     # Span from its rest, 3/2, to its value and back each period, eased as its Curve: seconds here
     pattern = pick(Wash(), span="1/4", **{"span curved": "On", "span curve": "linear", "span period": "16"})
     feature = pattern.features[0]
-    b = blender([pattern, Slices()])
+    b = blender([pattern, HiddenField()])
     spans = {t: feature.swept[0] for t, _ in frames(b, 0, 17)}
     assert spans[0.0] == pytest.approx(3/2)
     assert spans[4.0] == pytest.approx((3/2 + 1/4) / 2, abs=1e-6)
@@ -217,7 +213,7 @@ def test_with_music_beating_a_curved_knob_counts_beats_and_turns_on_bar_lines():
     # the music's bar lines half a beat off the hint's start: its clock is drawn onto them
     pattern = pick(Wash(), span="1/4", **{"span curved": "On", "span curve": "linear", "span period": "16"})
     feature = pattern.features[0]
-    b = blender([pattern, Slices()])
+    b = blender([pattern, HiddenField()])
     b.beat = FakeClock(120.0, 0.25)
     music(b, flash="off", palette="Off", spin_lock="off")
     seen = []
@@ -266,27 +262,6 @@ def test_ride_turns_the_palette_with_the_base_hue(ride):
         turned = 360 * blend if ride == "On" else 0.0
         assert color.as_wrgb() == pytest.approx((0, *(255 * c for c in oklch_to_linear((lch[0], lch[1], lch[2] + turned)))))
 
-def test_the_tick_steps_and_holds():
-    assert tick(2.0) == 2.0
-    # it steps in TICK of the beat, overshooting, then holds on the next
-    assert max(tick(2 + (k * TICK / 20)) for k in range(21)) > 3.05
-    assert tick(2 + TICK) == pytest.approx(3.0)
-    assert all(tick(2 + TICK + (k * (1 - TICK) / 10)) == pytest.approx(3.0) for k in range(10))
-
-def test_slices_tick_on_the_beat_with_music():
-    pattern = pick(Slices(), motion="tick", period="16")
-    feature = pattern.features[0]
-    b = blender([pattern, Wash()])
-    b.beat = FakeClock(120.0, 0.25)
-    music(b, flash="off", palette="Off", spin_lock="off")
-    held = []
-    for t, _ in frames(b, 0, 12):
-        if t > 8 and TICK + 0.1 < b.sound.beat % 1:
-            held.append((b.sound.beat, feature.turn * 16))
-    # between its steps, a step a beat, the turn holds still, a whole step on
-    assert held and all(abs(turn - round(turn)) < 0.01 for _, turn in held)
-    assert len({round(turn) for _, turn in held}) >= 7
-
 def seconds_of(pattern, other) -> list[list[float]]:
     """A minute of the hint on a quarter of the lights at 4 frames a second: each second's lights'
     levels."""
@@ -315,15 +290,7 @@ def swing(seconds) -> float:
 @pytest.mark.parametrize("axis", ["up", "round"])
 def test_the_tide_keeps_changing_over_a_minute(axis):
     # the Wash it replaces was an exact loop, its novelty 0
-    assert novelty(seconds_of(pick(Wash(), axis=axis), Slices())) > 0.4
-
-@pytest.mark.parametrize("axis", ["around", "up", "leaned"])
-def test_slices_keep_changing_over_a_minute(axis):
-    # as Sectors, Bands and Spiral did, the slices loop without their lean; with it, they don't
-    flat = pick(Slices(), axis=axis, lean="4", **{"lean curved": "Off"})
-    assert novelty(seconds_of(flat, Wash())) < 0.05
-    leaning = pick(Slices(), axis=axis, lean="4", **{"lean curved": "On", "lean period": "48"})
-    assert novelty(seconds_of(leaning, Wash())) > 0.2
+    assert novelty(seconds_of(pick(Wash(), axis=axis), HiddenField())) > 0.4
 
 def test_the_reveal_swings_from_sparkles_to_solid_stars_over_a_minute():
     # held, the field barely swings, as the Hidden Field it replaces didn't
@@ -358,7 +325,7 @@ def whites_of(pattern, other) -> list[list[tuple[float, float, float, float]]]:
 def test_a_hint_with_flicker_turned_up_twinkles_over_a_minute(cls):
     # a hint's own colours never light the white LEDs; Flicker at 1/2 lights them, each light rising
     # and falling over the minute on its own, out of step with the rest, over the hint's own colours
-    other = Slices if cls is Wash else Wash
+    other = HiddenField if cls is Wash else Wash
     plain = whites_of(pick(cls()), other())
     flickering = pick(cls())
     flicker = flickering.features[3]

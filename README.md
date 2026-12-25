@@ -130,7 +130,7 @@ controls under it, the crossfader, and the X-Touch laid out as it is, each butto
 does and what it's at, lit as the real one is. Its help screen (PFL, H, the ? button, or /dj#help)
 explains patterns, the walk and DJ mode.
 
-Backwards, a pattern runs its clock back, its sparkles too; the effects (Fireworks and the rest) are
+Backwards, a pattern runs its clock back, its sparkles too; the effects (Aurora) are
 simulations, so they run on forwards at the deck's speed.
 
 ## The simulator page
@@ -273,24 +273,19 @@ connections: allow it.
 
 ## Hints, and looks from Bermuda
 
-Three patterns in the rotation are hints of Bermuda's looks rather than its pictures, which 800
+Two patterns in the rotation are hints of Bermuda's looks rather than its pictures, which 800
 lights can't show: soft-edged shapes in Bermuda's palettes, moved by its modulators, most of them
 round the trunk. Wash is a tide: the palette running up the tree (Axis up) or round the trunk (Axis
 round, as Palette Drift's was), a wave of brightness across it, its Span and Spread swept, the
-palette climbing and wobbling, and with Ride on, turning with the base hue. Slices are soft slices
-of the palette round the trunk (Axis around, as Sectors were), up it (up, as Bands were) or leaned
-(as Spiral's arms were), turning or climbing, gliding or with Motion tick stepping once a beat with
-an overshoot, and leaning one way and the other, the rings tilting. Hidden Field is sparkles tracing
+palette climbing and wobbling, and with Ride on, turning with the base hue. Hidden Field is sparkles tracing
 a lattice of stars seen from above the treetop, and as its Reveal sweeps, they thicken and soften
-until the stars stand solid, turning twice as fast, then dissolve. Each picks one of Bermuda's six cosine
+until the stars stand solid, turning twice as fast, then thin again to half revealed. Each picks one of Bermuda's six cosine
 palettes. A swept knob is a Curved knob, as the patterns in `control.py` have: its value, or with its
-Curved on, its Curve from the knob's rest to its value and back each Period (Lean to its value and
-as far the other side). Each hint also has the layers of the patterns in `control.py`, as Circus
+Curved on, its Curve from the knob's rest to its value and back each Period. Each hint also has the layers of the patterns in `control.py`, as Circus
 Tent has them: Spiral, Spin, Flicker, Flitter, Flux and Sparkles, then Blend, each off (Spiral's
 Repeats at 1) until the walk or Random turns it up. Their
 periods and sweeps count beats of the beat clock while music plays, seconds otherwise, and while
-the music's tempo is sure, a hint's clock is drawn onto the beat, so a tick lands on a beat and a
-sweep turns on a bar line. `palette.py` and `motion.py` are Python ports of Bermuda's `src/colour.ts`
+the music's tempo is sure, a hint's clock is drawn onto the beat, so a sweep turns on a bar line. `palette.py` and `motion.py` are Python ports of Bermuda's `src/colour.ts`
 and `src/motion.ts`, its names in snake_case, to read side by side with them; the hints are in
 `hints.py`.
 
@@ -305,36 +300,17 @@ this reads is refused, naming the field.
 
 ## Effects
 
-Ten patterns in the rotation are effects in the tree's 3D space, each light lit from its x, y and z
-rather than its angle and height, and each develops over the minute rather than holding one look:
-Aurora (curtains of green and violet folding up the tree, building to a substorm's surge of quick,
-fine, bright folds and calming), Fireflies (a swarm growing to 120, falling into step to blink in a
-wave round the tree, and scattering), Fireworks (a spark climbs and bursts on the surface, its
-sparks falling in fading trails, the show building to a finale of many at once as the build ends,
-then a pause), Ripples (rings spreading from drops right across the tree, each repainting it in its
-colour), Lava lamp (blobs rising, merging and splitting as the lamp heats, fast, many and yellow,
-and cools, few, big, slow and red), Comets (up to seven on tilted, drifting orbits with long
-glittering tails), Hearth (a fire's life: embers, catching, a blaze with flare-ups, dying back),
-Lightning (a storm building, its bolts striking closer and more often, striking again, with sheet
-lightning in the clouds), Drips (paint running down in pours and trickles, the pool rising and
-draining) and Heartbeat (a double pulse from the core, resting to racing and back, warming from
-violet through red to orange). Each has one feature of its own knobs and Blend: Grain raw hardens an
-effect's soft edges, a light in or out. Eight of them have a swept knob, a Curved knob as the hints'
-are, on the run's clock in seconds: Aurora's Surge, the Fireflies' Count, Fireworks' Build (a ramp,
-up to its value and straight back), the Lava lamp's Heat, Hearth's Height, Lightning's Storm, and
-Drips' and Heartbeat's Rate. Only the rainbow palettes turn with the base hue every 66 s; the named
-ones stay as named.
+One pattern in the rotation is an effect in the tree's 3D space, each light lit from its x, y and z
+rather than its angle and height: Aurora, curtains of green and violet folding up the tree, building
+to a substorm's surge of quick, fine, bright folds and calming. It has one feature of its own knobs
+and Blend: Grain raw hardens its soft edges, a light in or out. Its Surge is a swept knob, a Curved
+knob as the hints' are, on the run's clock in seconds.
 
-With Music on and the page listening, the beat and the bands drive them: a rocket, drop or drip
-waits for a beat, Fireworks' Rate and Lightning's Interval the least time between as the show or the
-storm starts, Lightning on a bar line; a firefly lights on each beat; the beat swells Aurora and the
-blobs, pushes the comets and flares the fire; Heartbeat pulses on the beat, as hard as the tempo. A
-band moves a knob from half as set (quiet) to half as much again (loud): the low band Aurora's and
-the Lava lamp's Speed, Fireworks' Size, Hearth's Height, Heartbeat's Reach and Lightning's clouds;
-the high band Aurora's violet, the fireflies' Count and Hearth's Embers; the bands together Ripples'
-Width, the comets' Tail and Drips' Speed.
+With Music on and the page listening, the beat and the bands drive it: the beat swells it, the low
+band moves its Speed from half as set (quiet) to half as much again (loud), and the high band its
+violet share.
 
-They are in `effects.py`. Once a frame, before the lights, the Blender calls a pattern's `step` with
+It is in `effects.py`. Once a frame, before the lights, the Blender calls a pattern's `step` with
 the run's clock, every light, the sound, the beat and the base hue, and an effect works out each
 light's layers there; every base color is then called with the light's `Pixel` too, which only an
 effect reads. An effect starts again whenever its run does.

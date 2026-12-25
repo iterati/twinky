@@ -49,7 +49,7 @@ describe('the trimmed Python library', () => {
   })
 
   it('runs every command on every pattern', { timeout: 300_000 }, () => {
-    expect(state.patterns.length).toBeGreaterThan(20)
+    expect(state.patterns).toHaveLength(13)
     for (const [to, pattern] of state.patterns.entries()) {
       send('switch', { to })
       expect(state.pattern).toBe(pattern)

@@ -314,6 +314,8 @@ def load_pattern(pattern: WiredPattern):
     fname = save_path(pattern)
     if not os.path.exists(fname):
         log.info("No configuration found for %s", pattern.name)
+        # its controls' settings take effect: until then its base colour is off, the tree black
+        pattern.update(set_dirty=False)
     else:
         with open(fname, encoding='utf-8') as file:
             pattern._from_dict(json.load(file))
@@ -322,7 +324,7 @@ def load_pattern(pattern: WiredPattern):
     return pattern
 
 def start_patterns() -> list[WiredPattern]:
-    """The rotation: the ten patterns, the three hints, the ten effects and a pattern for each look in
+    """The rotation: the ten patterns, the two hints, the effect and a pattern for each look in
     looks/, each with its save."""
     return [load_pattern(pattern) for pattern in [
         BasicBitch(),

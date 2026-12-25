@@ -114,25 +114,25 @@ describe('the page with no twinky', () => {
 
   it('switches patterns from the picker', { timeout: 60_000 }, async () => {
     const pattern = 'select[aria-label="Pattern"]'
-    const fireworks = await page.$eval(pattern, (s) =>
-      [...(s as HTMLSelectElement).options].findIndex((o) => o.text === 'Fireworks'),
+    const aurora = await page.$eval(pattern, (s) =>
+      [...(s as HTMLSelectElement).options].findIndex((o) => o.text === 'Aurora'),
     )
-    expect(fireworks).toBeGreaterThan(0)
-    await page.select(pattern, String(fireworks))
-    await page.waitForFunction(() => document.querySelector('.simulated .to')?.textContent === 'changing to Fireworks')
+    expect(aurora).toBeGreaterThan(0)
+    await page.select(pattern, String(aurora))
+    await page.waitForFunction(() => document.querySelector('.simulated .to')?.textContent === 'changing to Aurora')
     // a change lasts 6 seconds
     await page.waitForFunction(
       (selector: string) => {
         const s = document.querySelector(selector) as HTMLSelectElement
-        return s.options[s.selectedIndex].text === 'Fireworks' && !document.querySelector('.simulated .to')
+        return s.options[s.selectedIndex].text === 'Aurora' && !document.querySelector('.simulated .to')
       },
       { timeout: 20_000 },
       pattern,
     )
-    expect(await page.$$eval('.simulated legend', (ls) => ls.map((l) => l.textContent))).toContain('Fireworks')
+    expect(await page.$$eval('.simulated legend', (ls) => ls.map((l) => l.textContent))).toContain('Aurora')
   })
 
-  // on Fireworks, which has no save, so the walk moves its knobs
+  // on Aurora, which has no save, so the walk moves its knobs
   it('walks the simulated tree from the Walk card, and pins a feature', { timeout: 60_000 }, async () => {
     const back = '.simulated .walk-steps button:first-child'
     const attribute = (selector: string, name: string, value: string | null) =>
@@ -146,7 +146,7 @@ describe('the page with no twinky', () => {
     // the rotation starts paused, as twinky --sim does
     await attribute('.simulated [aria-label="Walk On"]', 'aria-checked', 'false')
     await attribute(back, 'disabled', '')
-    // Stay before Nudge: 3% of steps change the pattern (walk.py CHANGE), and Fireworks' pin with it
+    // Stay before Nudge: 3% of steps change the pattern (walk.py CHANGE), and Aurora' pin with it
     await page.click('.simulated [aria-label="Walk Stay"]')
     await attribute('.simulated [aria-label="Walk Stay"]', 'aria-checked', 'true')
     await page.click('.simulated .walk-steps button:last-child') // Nudge
@@ -158,7 +158,7 @@ describe('the page with no twinky', () => {
       [...document.querySelectorAll('.simulated .stepper .value')].some((v) => v.textContent === 'Pace: brisk'),
     )
     for (const [label, name] of [
-      ['Pin Fireworks', 'aria-pressed'],
+      ['Pin Aurora', 'aria-pressed'],
       ['Walk On', 'aria-checked'],
     ]) {
       await page.click(`.simulated [aria-label="${label}"]`)

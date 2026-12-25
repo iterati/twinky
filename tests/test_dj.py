@@ -169,7 +169,7 @@ def test_every_pattern_plays_backwards_and_fast_in_range():
             for light in b.frame:
                 assert all(0 <= c <= 255.5 for c in light), (pattern.name, light)
 
-@pytest.mark.parametrize("name", ["Ripples", "Fireworks", "Circus Tent"])
+@pytest.mark.parametrize("name", ["Aurora", "Circus Tent"])
 def test_played_backwards_a_deck_shows_what_it_played_effects_and_all(name):
     random.seed(5)
     patterns = commands.start_patterns()
