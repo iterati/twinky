@@ -14,7 +14,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["web", "vite.config.ts", "eslint.config.js"]
+  "include": ["web", "tools", "vite.config.ts", "eslint.config.js"]
 }
