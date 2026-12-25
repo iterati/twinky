@@ -248,8 +248,8 @@ class Aurora(Effect):
         ("Speed", [("slow", 0.05), ("gentle", 0.09), ("lively", 0.16)], "gentle"),
         ("Folds", [("wide", 2.2), ("medium", 3.4), ("fine", 5.0)], "medium"),
         ("Palette", [(n, n) for n in AURORA_PALETTES], "green-violet"),
-        ("Softness", [("crisp", 0.22), ("soft", 0.38)], "soft"),
-        ("Surge", SHARES, "1", 1/2),  # never down to 0, where the curtains are too faint to light the tree
+        ("Softness", [("crisp", 0.3), ("soft", 0.38)], "soft"),  # crisper sheets leave the tree nearly black
+        ("Surge", SHARES, "1", 1/4),  # never down to 0, where the curtains are too faint to light the tree
     ]
 
     def reset(self):

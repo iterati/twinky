@@ -81,7 +81,7 @@ def test_seam_at_angle_0(cls, seed):
     pattern.randomize()
     quiet(pattern)
     b = blender([pattern, next_hint(cls)()])
-    eps = 0.00002
+    eps = 0.00001
     b.pixels = []
     for i in range(19):
         for t in [eps, 1 - eps]:

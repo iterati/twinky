@@ -252,7 +252,7 @@ class WashFeature(HintFeature):
 class HiddenFieldFeature(HintFeature):
     """Sparkles that trace a hidden field: a lattice of stars seen from above the treetop, turning
     slowly. As it's revealed the sparkles thicken and soften until the stars stand solid, turning
-    faster, then dissolve back into sparse sparkles. A light's place seen from above is its angle and
+    faster, then thin again to half revealed. A light's place seen from above is its angle and
     height on the cone, so the field has no seam and turns with the spin and the spin ring, and a
     light sparkles only where a star covers it."""
     def __init__(self):

@@ -279,7 +279,7 @@ round the trunk. Wash is a tide: the palette running up the tree (Axis up) or ro
 round, as Palette Drift's was), a wave of brightness across it, its Span and Spread swept, the
 palette climbing and wobbling, and with Ride on, turning with the base hue. Hidden Field is sparkles tracing
 a lattice of stars seen from above the treetop, and as its Reveal sweeps, they thicken and soften
-until the stars stand solid, turning twice as fast, then dissolve. Each picks one of Bermuda's six cosine
+until the stars stand solid, turning twice as fast, then thin again to half revealed. Each picks one of Bermuda's six cosine
 palettes. A swept knob is a Curved knob, as the patterns in `control.py` have: its value, or with its
 Curved on, its Curve from the knob's rest to its value and back each Period. Each hint also has the layers of the patterns in `control.py`, as Circus
 Tent has them: Spiral, Spin, Flicker, Flitter, Flux and Sparkles, then Blend, each off (Spiral's
