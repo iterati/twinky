@@ -109,18 +109,13 @@ export default defineConfig({
   optimizeDeps: { exclude: ['pyodide'] },
   build: {
     outDir: 'dist',
-    // three is most of the simulator, which twinky serves locally, so one big chunk is fine
+    // three is most of the 3D tree, and one big chunk is fine
     chunkSizeWarningLimit: 1000,
-    // the simulator at /, the remote at /remote, and the DJ page's Listen panel
+    // the DJ page at / and the remote at /remote
     rollupOptions: {
       input: {
         main: 'web/index.html',
         remote: 'web/remote/index.html',
-        'dj-listen': 'web/src/dj-listen.tsx',
-      },
-      output: {
-        // pages/dj.html is not built, so it loads the panel by a name with no hash
-        entryFileNames: (chunk) => (chunk.name === 'dj-listen' ? 'dj-listen.js' : 'assets/[name]-[hash].js'),
       },
     },
   },

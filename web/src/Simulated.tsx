@@ -2,7 +2,7 @@ import Pin from './remote/Pin'
 import type { State } from './remote/remote'
 import Walk from './remote/Walk'
 
-/** The simulated tree's picker and knobs: twinky's patterns, the remote's Walk card, and the one on
+/** The DJ page's picker and knobs for the simulated tree: twinky's patterns, the remote's Walk card, and the one on
  * show's features with their pins and visible controls, each change one of the remote's commands. Music
  * is left out, as the simulated tree plays without it. */
 export default function Simulated({ state, send }: { state: State; send: (message: string) => void }) {

@@ -1,5 +1,5 @@
 """What twinky does to its Blender: the rotation it starts with, each with its save, and the commands the
-TUI and the remote queue. Apart from the device, the server and the TUI, so the simulator page's own
+TUI and the remote queue. Apart from the device, the server and the TUI, so the DJ page's own
 engine (browser.py) runs them too."""
 import json
 import logging

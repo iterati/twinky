@@ -2,14 +2,9 @@ import { useEffect, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Layout } from './frame'
-import { OVERLAP, unroll } from './unrolled'
 
-export type View = '3d' | 'unrolled'
-
-// A light's glow across: in the 3D view in PointsMaterial's units (half the screen's height, 1 away;
-// the tree is 1 high), unrolled in turns round the trunk
-const SIZE_3D = 0.06
-const SIZE_UNROLLED = 0.035
+// A light's glow across, in PointsMaterial's units (half the view's height, 1 away; the tree is 1 high)
+const SIZE = 0.06
 // How far the camera starts from the trunk
 const DISTANCE = 1.9
 // One full turn round the tree every 80 seconds
@@ -37,19 +32,9 @@ function points(positions: Float32Array, colors: Float32Array, material: THREE.P
   return new THREE.Points(geometry, material)
 }
 
-/** The lights, lit as the last frame has them: round the cone in 3D, or unrolled. */
-export default function Tree({
-  layout,
-  colors,
-  view,
-}: {
-  layout: Layout
-  colors: RefObject<Float32Array>
-  view: View
-}) {
+/** The lights round the cone in 3D, lit as the last frame has them, filling its parent. */
+export default function Tree({ layout, colors }: { layout: Layout; colors: RefObject<Float32Array> }) {
   const host = useRef<HTMLDivElement>(null)
-  const shown = useRef(view)
-  shown.current = view
 
   useEffect(() => {
     const renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -57,21 +42,17 @@ export default function Tree({
     host.current!.appendChild(renderer.domElement)
 
     const map = glow()
-    const material = (size: number, sizeAttenuation: boolean) =>
-      new THREE.PointsMaterial({
-        size,
-        sizeAttenuation,
-        map,
-        vertexColors: true,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-      })
-
-    // the 3D view: the tree is 1 high, its trunk on the y axis
+    // the tree is 1 high, its trunk on the y axis
     const tree = new THREE.Scene()
     const treeColors = colors.current
-    const treeMaterial = material(SIZE_3D, true)
+    const treeMaterial = new THREE.PointsMaterial({
+      size: SIZE,
+      map,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    })
     const cloud = points(new Float32Array(layout.flatMap((l) => [l.x, l.y, l.z])), treeColors, treeMaterial)
     tree.add(cloud)
     const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100)
@@ -86,79 +67,40 @@ export default function Tree({
     controls.maxDistance = 6
     controls.update()
 
-    // the Unrolled view: angle round the trunk across, height up
-    const flat = new THREE.Scene()
-    const { positions, sources } = unroll(layout)
-    const flatColors = new Float32Array(sources.length * 3)
-    const flatMaterial = material(1, false)
-    const strip = points(positions, flatColors, flatMaterial)
-    flat.add(strip)
-    // the seam, at both edges of one turn: past each, the strip repeats
-    const seams = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(
-        [0, 1].flatMap((x) => [new THREE.Vector3(x, -0.03, 0), new THREE.Vector3(x, 1.03, 0)]),
-      ),
-      new THREE.LineDashedMaterial({ color: 0x444444, dashSize: 0.02, gapSize: 0.015 }),
-    )
-    seams.computeLineDistances()
-    flat.add(seams)
-    const flatCamera = new THREE.OrthographicCamera()
-
     const resize = () => {
-      const width = window.innerWidth
-      const height = window.innerHeight
+      const width = host.current!.clientWidth
+      const height = host.current!.clientHeight
+      if (!width || !height) return
       renderer.setSize(width, height)
       camera.aspect = width / height
       // the lens wide enough for the whole tree, its height on a wide screen and its base on a phone
       const half = Math.max(0.6, 0.5 / camera.aspect)
       camera.fov = (2 * Math.atan(half / DISTANCE) * 180) / Math.PI
       camera.updateProjectionMatrix()
-      // the strip filling the screen, from -OVERLAP to 1 + OVERLAP across and 0 to 1 up, with a
-      // margin above for the header: a turn and the height have no common unit to keep
-      const across = (1 + 2 * OVERLAP) * 1.06
-      const up = 1.25
-      flatCamera.left = 0.5 - across / 2
-      flatCamera.right = 0.5 + across / 2
-      flatCamera.bottom = 0.5 - up / 2
-      flatCamera.top = 0.5 + up / 2
-      flatCamera.position.z = 1
-      flatCamera.updateProjectionMatrix()
-      flatMaterial.size = SIZE_UNROLLED / Math.max(across / width, up / height)
     }
     resize()
-    window.addEventListener('resize', resize)
+    const observer = new ResizeObserver(resize)
+    observer.observe(host.current!)
 
     const timer = new THREE.Timer()
     renderer.setAnimationLoop((time) => {
       timer.update(time)
-      if (shown.current === '3d') {
-        cloud.geometry.attributes.color.needsUpdate = true
-        controls.update(timer.getDelta())
-        renderer.render(tree, camera)
-      } else {
-        for (let i = 0; i < sources.length; i++) {
-          flatColors.set(treeColors.subarray(sources[i] * 3, sources[i] * 3 + 3), i * 3)
-        }
-        strip.geometry.attributes.color.needsUpdate = true
-        renderer.render(flat, flatCamera)
-      }
+      cloud.geometry.attributes.color.needsUpdate = true
+      controls.update(timer.getDelta())
+      renderer.render(tree, camera)
     })
 
     return () => {
       renderer.setAnimationLoop(null)
-      window.removeEventListener('resize', resize)
+      observer.disconnect()
       controls.dispose()
       cloud.geometry.dispose()
-      strip.geometry.dispose()
-      seams.geometry.dispose()
-      seams.material.dispose()
       treeMaterial.dispose()
-      flatMaterial.dispose()
       map.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     }
   }, [layout, colors])
 
-  return <div ref={host} />
+  return <div className="tree3d" ref={host} />
 }

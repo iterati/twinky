@@ -4,7 +4,7 @@ import Stepper from './Stepper'
 
 /** The walk's card: its On switch (Pause's, the other way round), Pace and Reach as steppers, Stay as a
  * switch, and Back and Nudge, each one of twinky's commands. The remote shows it after Music, the
- * simulator page in its knobs panel. */
+ * DJ page with no twinky.py beside its tree. */
 export default function Walk({
   walk,
   paused,
