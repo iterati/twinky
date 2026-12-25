@@ -66,7 +66,7 @@ describe('the page with no twinky', () => {
     await browser?.close()
     await server?.close()
     rmSync(dist, { recursive: true, force: true })
-  })
+  }, 120_000)
 
   it('draws the baked tree with Pyodide never answering', { timeout: 60_000 }, async () => {
     let asked = 0
