@@ -7,7 +7,8 @@ import time
 from typing import Callable
 
 from colors import Color
-from control import MusicFeature, WiredPattern
+from control import WiredPattern
+from layers import MusicFeature
 from drive import Drive
 from layout import normalize
 from music import BeatClock, Sound
@@ -343,7 +344,7 @@ class Blender:
     @staticmethod
     def _spin_by_hand(run: Run, drive: Drive | None):
         """The patterns that build Spin into their shapes take the hand's angle, or their own again."""
-        from control import SpinFeature
+        from layers import SpinFeature
         from param import Live
         spins = [f for f in run.pattern.features if isinstance(f, SpinFeature)]
         for spin in spins:

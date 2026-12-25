@@ -9,7 +9,8 @@ import math
 import os
 import re
 
-from control import BlendFeature, Control, WiredPattern
+from control import Control, WiredPattern
+from layers import BlendFeature
 from hints import SOFTNESS, HintFeature, slot
 from motion import Modulator, Running, Target
 from palette import Palette, Stop, js_round, palette_at

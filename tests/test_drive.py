@@ -7,7 +7,7 @@ import pytest
 
 import commands
 import midi
-from control import BasicBitch, CircusTent, Confetti, Galaxus
+from patterns import BasicBitch, CircusTent, Confetti, Galaxus
 from drive import PUMP_KICK, RELEASE, SPIN_KICK, Drive
 from support import FRAME, blender
 

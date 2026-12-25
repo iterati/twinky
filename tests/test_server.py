@@ -12,7 +12,7 @@ from websockets.sync.client import connect
 
 import layout
 import twinky
-from control import BasicBitch, CircusTent
+from patterns import BasicBitch, CircusTent
 from music import Sound
 from server import Server
 from sim import SimLights

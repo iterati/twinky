@@ -8,7 +8,8 @@ import pytest
 import commands
 from colors import BaseColor
 from core import wrap
-from control import BasicBitch, Confetti, SlidingDoor, WiredPattern
+from control import WiredPattern
+from patterns import BasicBitch, Confetti, SlidingDoor
 from music import LET_GO, BeatClock, Sound
 from support import FRAME, PATTERNS, blender, frames, in_range, quiet
 

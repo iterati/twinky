@@ -6,9 +6,9 @@ import logging
 import os
 import random
 
-from control import (
-    MusicFeature,
-    WiredPattern,
+from control import WiredPattern
+from layers import MusicFeature
+from patterns import (
     BasicBitch,
     CircusTent,
     CoiledSpring,

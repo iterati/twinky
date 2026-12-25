@@ -2,7 +2,7 @@
 these are slow, soft-edged shapes in Bermuda's palettes (palette.py), moved by its modulators and
 their timing (motion.py), most of them using the angle round the trunk. Each light's brightness is
 how much of the shape covers it, so motion glides instead of stepping from light to light. Their
-knobs sweep as the Curved knobs of control.py's patterns do, on the hint's clock, so a hint keeps
+knobs sweep as the Curved knobs of patterns.py's patterns do, on the hint's clock, so a hint keeps
 changing over the minute."""
 import math
 
@@ -10,18 +10,20 @@ from colors import BaseColor, Color
 from control import (
     CURVES,
     INTS16,
-    BlendFeature,
     Control,
     Feature,
+    Option,
+    ToggleControl,
+    WiredPattern,
+)
+from layers import (
+    BlendFeature,
     FlickerFeature,
     FlitterFeature,
     FluxFeature,
-    Option,
     SparklesFeature,
     SpinFeature,
     SpiralTopologyFeature,
-    ToggleControl,
-    WiredPattern,
 )
 from motion import Modulator, Running, Target, wave
 from palette import COSINES, Palette, Vec3, oklch_to_linear, palette_at, stops_from_cosine
@@ -77,7 +79,7 @@ def slot(u: float, softness: float) -> tuple[float, int]:
     return coverage(u - k, 0, FILL, softness * FILL, wrap=False), k
 
 class Sweep:
-    """A hint's or an effect's knob as the Curved knobs of control.py's patterns are: its control's
+    """A hint's or an effect's knob as the Curved knobs of patterns.py's patterns are: its control's
     value, or Curved, a Curve each Period of its clock from rest to the value and back (as mk_bump)."""
     def __init__(self, name: str, options: list[Option], rest: float=0.0):
         self.control = Control(name, options)
