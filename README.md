@@ -169,9 +169,9 @@ from there; after that frame its rolls are fresh each visit.
 controller, the server's sockets and threads, and the TUI), with `layouts/`, `looks/` and `saves/`,
 and from `.venv` pytweening and xled_plus's `ledcolor.py`, which are pure Python (`vite.config.ts`);
 so the build needs the venv.
-In the page run `browser.py`, `commands.py`, `core.py`, `control.py`, `colors.py`, `effects.py`,
-`hints.py`, `layout.py`, `look.py`, `motion.py`, `music.py`, `palette.py`, `param.py`, `sim.py`,
-`streamer.py`, `topologies.py`, `utils.py`, `walk.py` and `wire.py`.
+In the page run `browser.py`, `commands.py`, `core.py`, `control.py`, `layers.py`, `patterns.py`,
+`colors.py`, `effects.py`, `hints.py`, `layout.py`, `look.py`, `motion.py`, `music.py`, `palette.py`,
+`param.py`, `sim.py`, `streamer.py`, `topologies.py`, `utils.py`, `walk.py` and `wire.py`.
 What both twinky and the page run moved out of those three: the rotation and the commands to
 `commands.py`, the layout, frame and state messages to `wire.py`. Pyodide's own files are copied from
 `node_modules/pyodide` into `dist/pyodide/`, never fetched from a CDN, its Python library
@@ -280,8 +280,8 @@ round, as Palette Drift's was), a wave of brightness across it, its Span and Spr
 palette climbing and wobbling, and with Ride on, turning with the base hue. Hidden Field is sparkles tracing
 a lattice of stars seen from above the treetop, and as its Reveal sweeps, they thicken and soften
 until the stars stand solid, turning twice as fast, then thin again to half revealed. Each picks one of Bermuda's six cosine
-palettes. A swept knob is a Curved knob, as the patterns in `control.py` have: its value, or with its
-Curved on, its Curve from the knob's rest to its value and back each Period. Each hint also has the layers of the patterns in `control.py`, as Circus
+palettes. A swept knob is a Curved knob, as the patterns in `patterns.py` have: its value, or with its
+Curved on, its Curve from the knob's rest to its value and back each Period. Each hint also has the layers of the patterns in `patterns.py`, as Circus
 Tent has them: Spiral, Spin, Flicker, Flitter, Flux and Sparkles, then Blend, each off (Spiral's
 Repeats at 1) until the walk or Random turns it up. Their
 periods and sweeps count beats of the beat clock while music plays, seconds otherwise, and while

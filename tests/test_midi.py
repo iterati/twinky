@@ -4,7 +4,8 @@ import pytest
 
 import commands
 import midi
-from control import BasicBitch, CircusTent, Galaxus, ToggleControl
+from control import ToggleControl
+from patterns import BasicBitch, CircusTent, Galaxus
 from support import blender
 
 def surface(patterns=None):
@@ -188,7 +189,7 @@ def test_refresh_sends_only_what_changed_and_dark_turns_all_off():
 
 def test_save_takes_a_hold_so_a_stray_tap_never_saves():
     from support import blender
-    from control import BasicBitch, CircusTent
+    from patterns import BasicBitch, CircusTent
     b = blender([BasicBitch(), CircusTent()])
     queued = []
     s = midi.XTouchMini(b, queued.append, lambda m: None)

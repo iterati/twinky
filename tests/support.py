@@ -1,6 +1,7 @@
 import math
 
-from control import (
+from control import WiredPattern
+from patterns import (
     BasicBitch,
     CircusTent,
     CoiledSpring,
@@ -11,7 +12,6 @@ from control import (
     RainbowStorm,
     SlidingDoor,
     SpiralTop,
-    WiredPattern,
 )
 from core import Blender
 from sim import SimLights

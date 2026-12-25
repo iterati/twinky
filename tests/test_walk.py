@@ -6,7 +6,7 @@ import pytest
 
 import commands
 import walk
-from control import BasicBitch, CircusTent, SlidingDoor
+from patterns import BasicBitch, CircusTent, SlidingDoor
 from support import FRAME, blender, frames, quiet
 from test_music import FakeClock
 

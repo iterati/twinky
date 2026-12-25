@@ -28,7 +28,7 @@ WARM_UP = 8.0
 LENGTH = 6.0
 
 def description(pattern) -> str:
-    """The first sentence of what the code says about the pattern; most of control.py's say nothing."""
+    """The first sentence of what the code says about the pattern; most of patterns.py's say nothing."""
     if isinstance(pattern, EffectPattern):
         doc = type(pattern.effect).__doc__
     elif isinstance(pattern, HintPattern):

@@ -8,7 +8,7 @@ and the effect gives it those layers and an off one making up the rest, mixed in
 way the other patterns' are, so transitions and glides work on them as they do.
 
 It develops over the minute rather than holding one look: one of its knobs sweeps as a Curved knob
-of control.py's patterns does (a hint's Sweep), Curved, from its rest to its value and back each
+of patterns.py's patterns does (a hint's Sweep), Curved, from its rest to its value and back each
 Period of the run's clock, in seconds.
 
 Grain raw hardens the soft edges, a light in or out. With Music on, a beat and the bands drive the
@@ -17,7 +17,8 @@ import math
 import random
 
 from colors import BaseColor, Color
-from control import BlendFeature, Control, Feature, Option, WiredPattern
+from control import Control, Feature, Option, WiredPattern
+from layers import BlendFeature
 from hints import HintFeature, Sweep
 from param import getv
 

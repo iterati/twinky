@@ -5,7 +5,8 @@ import statistics
 import pytest
 
 from colors import BaseColor, Color
-from control import BasicBitch, CircusTent, Confetti, SlidingDoor, WiredPattern
+from control import WiredPattern
+from patterns import BasicBitch, CircusTent, Confetti, SlidingDoor
 from support import FRAME, blender, delta, frames, quiet, tree_bytes
 from topologies import DistortTopology
 from pytweening import linear

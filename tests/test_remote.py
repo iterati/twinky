@@ -13,7 +13,7 @@ from websockets.sync.client import connect
 
 import commands
 import twinky
-from control import BasicBitch, CircusTent
+from patterns import BasicBitch, CircusTent
 from server import Server, remote_state
 from support import FRAME, blender, frames, quiet
 

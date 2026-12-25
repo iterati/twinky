@@ -5,7 +5,7 @@ import pytest
 
 import commands
 import midi
-from control import BasicBitch, CircusTent, Confetti, SlidingDoor
+from patterns import BasicBitch, CircusTent, Confetti, SlidingDoor
 from core import FASTEST_DECK, pack, JOG_FADE, JOG_KICK, SLOWEST_DECK, SPIN_MOST
 from support import FRAME, blender
 

@@ -19,7 +19,7 @@ const PYTHON = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python
 const SERVER = `
 import sys
 sys.path.append('tests')
-from control import BasicBitch, CircusTent
+from patterns import BasicBitch, CircusTent
 from server import Server
 from support import blender
 
