@@ -123,7 +123,8 @@ crossfader.
 Left alone the DJ2GO2 plays a demo chase round its LEDs; twinky stops it by sending the MIDI identity
 request as it connects and every LED once a second after.
 
-The DJ page, http://localhost:8016/dj (`pages/dj.html`, served as it is, no build), is for a screen
+The DJ page, http://localhost:8016/dj (`pages/dj.html`, served as it is; its Listen panel, the
+simulator page's own, comes from `pnpm build`), is for a screen
 beside the tree: the tree live in 3D, each deck's record spinning at its speed with the DJ2GO2's
 controls under it, the crossfader, and the X-Touch laid out as it is, each button labelled with what it
 does and what it's at, lit as the real one is. Its help screen (PFL, H, the ? button, or /dj#help)
@@ -183,7 +184,7 @@ engine then gives 16 frames a second, as `--sim` does.
 
 ## Music
 
-The page's Listen panel hears the Mac's mic or a line-in (pick it by device; the browser's echo
+The page's Listen panel, on the DJ page too, hears the Mac's mic or a line-in (pick it by device; the browser's echo
 cancellation, noise suppression and auto gain are off, as they wreck music), or what a browser tab
 plays, such as a music video: "Listen to a tab", beside Listen and in the Input picker, asks the
 browser to share a screen; pick the tab and tick Share tab audio. Chrome only offers a tab's audio
@@ -362,4 +363,5 @@ lights recentred on the trunk, strays pulled in.
     pnpm exec vitest run web/src/stdlib.test.ts   # the remote's commands on the trimmed Python library
     pnpm exec vitest run web/src/App.test.ts      # the built page with no twinky, in headless Chromium
     pnpm exec vitest run web/src/Listen.test.ts   # the Listen panel's tab, shared by a stub, in headless Chromium
+    pnpm exec vitest run web/src/dj-listen.test.ts  # the same on the DJ page, built, served by server.py
     pnpm typecheck
