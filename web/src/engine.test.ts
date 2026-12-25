@@ -50,13 +50,13 @@ describe('the page engine', () => {
     browser = pyodide.pyimport('browser')
   }, 60_000)
 
-  // the pattern twinky starts on, a pattern switched to and the two hints. Not Aurora: its noise is seeded
-  // with a float, which Pyodide's 32-bit hash turns into another noise field than CPython's
+  // the pattern twinky starts on, a pattern switched to, the two hints and the effect
   it.each([
     ['Basic Bitch', undefined],
     ['Galaxus', 5],
     ['Wash', 10],
     ['Hidden Field', 11],
+    ['Aurora', 12],
   ])('plays %s frame for frame as twinky --sim does', { timeout: 60_000 }, (name, to) => {
     pyodide.runPython('import random\nrandom.seed(7)')
     const engine = browser.Engine()
