@@ -69,7 +69,9 @@ def banded(value, band):
 class Noise3:
     """Smooth value noise in 3D, 0 to 1, and its sum over octaves."""
     def __init__(self):
-        rnd = random.Random(random.random())
+        # a whole number: Random hashes a float, and Pyodide's hash is 32-bit, CPython's 64. 64 bits takes
+        # as much of random's stream as random.random did, so what is drawn after stays as it was
+        rnd = random.Random(random.getrandbits(64))
         perm = list(range(256))
         rnd.shuffle(perm)
         self.perm = perm + perm
