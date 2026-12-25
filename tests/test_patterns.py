@@ -15,12 +15,16 @@ def next_pattern(cls):
 @pytest.mark.parametrize("seed", [1, 2, 3])
 @pytest.mark.parametrize("cls", PATTERNS, ids=name)
 def test_pattern_through_a_change(cls, seed):
-    # 60 s of the pattern, its 6 s change into the next one, and 4 s after
+    # 60 s of the pattern, its 6 s change into the next one, and 4 s after; seeds 2 and 3 are for
+    # other random picks, and have only 6 s of the pattern to save time
     random.seed(seed)
     other = next_pattern(cls)
     b = blender([cls(), other()])
+    end = 70
+    if seed != 1:
+        b.pattern_length, end = 6.0, 16
     changed = False
-    for t, frame in frames(b, 0, 70):
+    for t, frame in frames(b, 0, end):
         assert len(frame) == 800
         assert in_range(frame), f"{t}"
         assert [len(interface.frames[-1]) for interface in b.lights.interfaces] == [1600, 1600]
