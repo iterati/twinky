@@ -123,8 +123,8 @@ crossfader.
 Left alone the DJ2GO2 plays a demo chase round its LEDs; twinky stops it by sending the MIDI identity
 request as it connects and every LED once a second after.
 
-Backwards, a pattern runs its clock back, its sparkles too; the effects (Aurora) are
-simulations, so they run on forwards at the deck's speed.
+Backwards, a pattern runs its clock back, its sparkles too; Aurora is a
+simulation, so it runs on forwards at the deck's speed.
 
 ## The DJ page
 
@@ -324,6 +324,12 @@ lights recentred on the trunk, strays pulled in.
 
 ## Tests
 
+Every test, Python and web:
+
+    .venv/bin/pytest && pnpm test
+
+Or a part at a time:
+
     .venv/bin/pytest tests/test_patterns.py -k Galaxus
     .venv/bin/pytest tests/test_blend.py
     .venv/bin/pytest tests/test_server.py
@@ -333,10 +339,13 @@ lights recentred on the trunk, strays pulled in.
     .venv/bin/pytest tests/test_palette.py tests/test_motion.py tests/test_hints.py tests/test_look.py
     .venv/bin/pytest tests/test_effects.py -k Aurora
     .venv/bin/pytest tests/test_browser.py
+    .venv/bin/pytest tests/test_dj.py tests/test_drive.py tests/test_midi.py
+    .venv/bin/pytest tests/test_layout.py tests/test_saves.py tests/test_pattern_films.py
     .venv/bin/ruff check <files>
     pnpm exec vitest run web/src/frame.test.ts web/src/music.test.ts web/src/remote/remote.test.ts
     pnpm exec vitest run web/src/engine.test.ts   # the page's engine against twinky --sim, in Node
     pnpm exec vitest run web/src/stdlib.test.ts   # the remote's commands on the trimmed Python library
+    pnpm exec vitest run web/src/opening.test.ts  # the baked first frame against the engine's own
     pnpm exec vitest run web/src/App.test.ts      # the built page with no twinky, in headless Chromium
     pnpm exec vitest run web/src/Listen.test.ts   # the Listen panel's tab, shared by a stub, in headless Chromium
     pnpm exec vitest run web/src/dj-listen.test.ts  # the same on the DJ page, built, served by server.py
