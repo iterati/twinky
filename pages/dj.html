@@ -31,6 +31,19 @@
   #doing b { color: var(--hot); font-weight: 700; }
   header .right { display: flex; gap: 1.2vw; align-items: center; font-size: 1.6vh; color: var(--dim); }
   #status.live { color: var(--good); }
+
+  /* the web UI's Listen panel (web/src/Listen.tsx), laid out as one line of the header */
+  .listen, .listen .row, .listen .meter { display: flex; align-items: center; gap: 0.6vw; }
+  .listen button, .listen select { font: inherit; color: var(--text); background: var(--key);
+    border: 1px solid var(--line); border-radius: 0.8vh; padding: 0.4vh 0.7vw; cursor: pointer; }
+  .listen select { max-width: 11vw; }
+  .listen .beat { width: 1.8vh; height: 1.8vh; border-radius: 50%; background: var(--amber);
+    box-shadow: 0 0 1.2vh var(--amber); }
+  .listen .bpm { min-width: 6.5em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .listen .meter { gap: 0.3vw; }
+  .listen .meter > div { width: 3.5vw; height: 0.9vh; background: var(--key); border-radius: 1vh; overflow: hidden; }
+  .listen .meter > div > div { height: 100%; background: var(--amber); }
+  .listen .error { color: var(--b); max-width: 14vw; font-size: 1.4vh; line-height: 1.2; }
   #helpButton { font: inherit; font-size: 1.8vh; font-weight: 700; color: var(--bg); background: var(--amber);
     border: 0; border-radius: 1vh; padding: 0.6vh 1vw; cursor: pointer; }
 
@@ -139,7 +152,7 @@
 <header>
   <h1>TWINKY</h1>
   <div id="doing">connecting…</div>
-  <div class="right"><span id="status">connecting…</span><button id="helpButton">? HELP</button></div>
+  <div class="right"><div id="listen"></div><span id="status">connecting…</span><button id="helpButton">? HELP</button></div>
 </header>
 
 <div id="askSync">Press Sync to perform<small>In autopilot the decks wait for Sync, so a bump can't take over the tree</small></div>
@@ -233,6 +246,7 @@
 // twinky's page for a screen beside the tree: both controllers laid out as they are, every control
 // labelled with what it does and what it's at, lit as the real ones are, the tree small in the
 // middle, and a help screen. Two sockets: /ws for the layout and the frames, /ws?remote for the state.
+// The Listen panel is the web UI's, from the build (dj-listen.js); its music goes to twinky on /ws.
 
 let layout = [];
 // a script error says so in the status line, rather than leaving the page stuck
@@ -266,8 +280,9 @@ function open(path, onMessage) {
   ws.binaryType = "arraybuffer";
   ws.onmessage = onMessage;
   ws.onclose = waitForTwinky;
+  return ws;
 }
-open("/ws", (e) => {
+const sim = open("/ws", (e) => {
   if (typeof e.data === "string") {
     const m = JSON.parse(e.data);
     if (m.layout) layout = m.layout;
@@ -276,6 +291,7 @@ open("/ws", (e) => {
     lastFrame = performance.now();
   }
 });
+window.sendMusic = (message) => { if (sim.readyState === WebSocket.OPEN) sim.send(message); };
 let helpRemote = false;
 open("/ws?remote", (e) => {
   const m = JSON.parse(e.data);
@@ -587,5 +603,6 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 </script>
+<script type="module" src="/dj-listen.js"></script>
 </body>
 </html>

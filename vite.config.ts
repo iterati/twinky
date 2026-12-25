@@ -111,8 +111,18 @@ export default defineConfig({
     outDir: 'dist',
     // three is most of the simulator, which twinky serves locally, so one big chunk is fine
     chunkSizeWarningLimit: 1000,
-    // the simulator at /, the remote at /remote
-    rollupOptions: { input: { main: 'web/index.html', remote: 'web/remote/index.html' } },
+    // the simulator at /, the remote at /remote, and the DJ page's Listen panel
+    rollupOptions: {
+      input: {
+        main: 'web/index.html',
+        remote: 'web/remote/index.html',
+        'dj-listen': 'web/src/dj-listen.tsx',
+      },
+      output: {
+        // pages/dj.html is not built, so it loads the panel by a name with no hash
+        entryFileNames: (chunk) => (chunk.name === 'dj-listen' ? 'dj-listen.js' : 'assets/[name]-[hash].js'),
+      },
+    },
   },
   server: {
     proxy: { '/ws': { target: 'ws://localhost:8016', ws: true } },

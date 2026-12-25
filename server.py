@@ -19,7 +19,7 @@ from wire import frame_message, layout_message, remote_state
 
 PORT = 8016
 DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "dist")
-# the DJ page: one file, no build
+# the DJ page: one file, served as it is; only its Listen panel (dj-listen.js) comes from the build
 DJ_PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pages", "dj.html")
 REMOTE = "/ws?remote"
 TIME_EVERY = 0.25
