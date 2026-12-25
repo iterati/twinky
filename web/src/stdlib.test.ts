@@ -50,6 +50,9 @@ describe('the trimmed Python library', () => {
 
   it('runs every command on every pattern', { timeout: 300_000 }, () => {
     expect(state.patterns).toHaveLength(13)
+    // the patterns share their layers, and a control's options need running only once: by feature,
+    // name and options, as a layer's range differs from one pattern to another
+    const swept = new Set<string>()
     for (const [to, pattern] of state.patterns.entries()) {
       send('switch', { to })
       expect(state.pattern).toBe(pattern)
@@ -62,6 +65,9 @@ describe('the trimmed Python library', () => {
         // by name, and found again after each command, as a switch flipped shows and hides the others
         const find = (name: string) => state.features[feature].controls.findIndex((c) => c.name === name)
         for (const { name, options, pick } of state.features[feature].controls) {
+          const key = JSON.stringify([state.features[feature].name, name, options])
+          if (swept.has(key) || find(name) < 0) continue
+          swept.add(key)
           const set = (option: number) => {
             const control = find(name)
             if (control < 0) return
