@@ -11,8 +11,7 @@ const T0 = 1000
 const STEPS = 112
 // How far a byte of the page's frames may be from twinky --sim's: not at all, but 1 on Windows (client,
 // 2026-12-24). Measured there on 2026-12-24 with the whole Python library, bytes differing of 358848,
-// each by 1 at most: Basic Bitch 5310, Galaxus 0, Wash 2549, Slices 2549, Hidden Field 3432,
-// Fireworks 2617, Lava lamp 2607. The reason is a guess, not proven: floats round differently in
+// each by 1 at most: Basic Bitch 5310, Galaxus 0, Wash 2549, Hidden Field 3432. The reason is a guess, not proven: floats round differently in
 // Windows' CPython than on the Mac, whose rounding the page's Python matches
 const BYTE_TOLERANCE = process.platform === 'win32' ? 1 : 0
 
@@ -36,26 +35,6 @@ for k in range(steps):
 sys.stdout.buffer.write(b"".join(frame_message(n, f) for n, f in enumerate(sent)))
 `
 
-// the heaviest effect, the Lava lamp, held at its hottest: its frames' mean time, rendered and
-// written as the page's engine does them, as a share of a frame's
-const LAVA = `
-import random, time
-from core import FRAME, Blender
-from effects import EffectPattern, Heartbeat, LavaLamp
-from sim import SimLights
-random.seed(7)
-lamp = EffectPattern(LavaLamp())
-heat = next(sweep for sweep in lamp.features[0].sweeps if sweep.control.name == "Heat")
-heat.curved.set(1)
-lamp.update(set_dirty=False)
-b = Blender([lamp, EffectPattern(Heartbeat())], SimLights(), 0, False)
-b.init(0.0)
-start = time.perf_counter()
-for k in range(${STEPS}):
-    b.write(b.render(k * FRAME))
-(time.perf_counter() - start) / ${STEPS} / FRAME
-`
-
 function sim(seed: number, to?: number): Buffer {
   const args = ['-c', SIM, String(seed), String(STEPS), ...(to === undefined ? [] : [String(to)])]
   return execFileSync(`${REPO}/.venv/${PYTHON}`, args, { cwd: REPO })
@@ -71,15 +50,13 @@ describe('the page engine', () => {
     browser = pyodide.pyimport('browser')
   }, 60_000)
 
-  // the pattern twinky starts on, a pattern switched to, the three hints, an effect and the heaviest
+  // the pattern twinky starts on, a pattern switched to, the two hints and the effect
   it.each([
     ['Basic Bitch', undefined],
     ['Galaxus', 5],
     ['Wash', 10],
-    ['Slices', 11],
-    ['Hidden Field', 12],
-    ['Fireworks', 15],
-    ['Lava lamp', 17],
+    ['Hidden Field', 11],
+    ['Aurora', 12],
   ])('plays %s frame for frame as twinky --sim does', { timeout: 60_000 }, (name, to) => {
     pyodide.runPython('import random\nrandom.seed(7)')
     const engine = browser.Engine()
@@ -103,7 +80,4 @@ describe('the page engine', () => {
     engine.destroy()
   })
 
-  it('renders the Lava lamp at its hottest within a frame', { timeout: 60_000 }, () => {
-    expect(pyodide.runPython(LAVA) as number).toBeLessThan(1)
-  })
 })

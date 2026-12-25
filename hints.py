@@ -6,12 +6,9 @@ knobs sweep as the Curved knobs of control.py's patterns do, on the hint's clock
 changing over the minute."""
 import math
 
-from pytweening import easeOutBack
-
 from colors import BaseColor, Color
 from control import (
     CURVES,
-    DIRECTIONS,
     INTS16,
     BlendFeature,
     Control,
@@ -29,7 +26,7 @@ from control import (
 from motion import Modulator, Running, Target, wave
 from palette import COSINES, Palette, Vec3, oklch_to_linear, palette_at, stops_from_cosine
 from param import Curve, Param, getv
-from utils import coverage, mk_bounce, mk_bump
+from utils import coverage, mk_bump
 
 # The stops a cosine preset is sampled at
 STOPS = 8
@@ -45,12 +42,6 @@ CLIMB = 1/20
 WOBBLE = 0.3
 WOBBLE_PERIOD = 9
 ROUND = 2
-# Slices: with Axis leaned, the arms' turns round the trunk up the tree before their lean; with
-# Axis up, how far the rings tilt, in slots either way, for each slot of Lean; and how far the
-# palette runs up each slice
-TWIST = 1
-TILT = 1/4
-PALETTE_UP = 0.3
 # The hidden field: a star's outer radius, as a share of the lattice's spacing, how deep its points
 # are cut, its soft edge (of the base's radius), the share of Twinkles a light sparkles in and how
 # sharp a sparkle is, hidden, the sharpness the stars stand solid at, the share of Twinkles a light
@@ -67,9 +58,6 @@ FASTER = 1
 HARMONICS = (1, 2)
 # How long a hint's clock takes to draw onto the music's beat, in seconds
 LOCK = 1.0
-# A tick's step, as a share of its beat
-TICK = 0.35
-
 PALETTES = [Option(name, name) for name in COSINES]
 WAVES = [Option(name, name) for name in ["cos", "tri", "beat"]]
 BEATS = [Option(str(v), v) for v in [16, 32, 64]]
@@ -88,31 +76,22 @@ def slot(u: float, softness: float) -> tuple[float, int]:
     k = math.floor(u + ((1 - FILL) / 2))
     return coverage(u - k, 0, FILL, softness * FILL, wrap=False), k
 
-def tick(clock: float) -> float:
-    """A clock that steps once a beat (a second without music) and holds: its whole beats, and the
-    step on its way, taking TICK of the beat and overshooting as it lands."""
-    n = math.floor(clock)
-    return n + easeOutBack(min(1.0, (clock - n) / TICK))
-
 class Sweep:
     """A hint's or an effect's knob as the Curved knobs of control.py's patterns are: its control's
-    value, or Curved, a Curve each Period of its clock from rest to the value and back (as mk_bump),
-    with mk_bounce and a rest of 0, to the value, back through 0 to its negative and back, or with
-    mk_ramp, from rest to the value and straight back to rest."""
-    def __init__(self, name: str, options: list[Option], rest: float=0.0, shape=mk_bump):
+    value, or Curved, a Curve each Period of its clock from rest to the value and back (as mk_bump)."""
+    def __init__(self, name: str, options: list[Option], rest: float=0.0):
         self.control = Control(name, options)
         self.curved = ToggleControl(f"{name} Curved")
         self.curve = Control(f"{name} Curve", CURVES)
         self.period = Control(f"{name} Period", SWEEPS)
         self.controls = [self.control, self.curved, self.curve, self.period]
         self.rest = rest
-        self.shape = shape
 
     @property
     def value(self) -> Param:
         if not self.curved.value:
             return self.control.value
-        return Curve(self.curve.value, self.shape(self.period.value, self.rest, self.control.value))
+        return Curve(self.curve.value, mk_bump(self.period.value, self.rest, self.control.value))
 
 class PaletteColor(Color):
     """A palette's colour as the tree takes it: OKLCh to linear R, G and B (the LEDs are linear PWM),
@@ -270,61 +249,6 @@ class WashFeature(HintFeature):
         index = (y * span) - phase - (clock * CLIMB) + (WOBBLE * math.sin(2 * math.pi * (x + (clock / WOBBLE_PERIOD))))
         return [(dim(level), palette_at(self.palette, index), 0.0)]
 
-class SlicesFeature(HintFeature):
-    """Soft slices of the palette, each its own colour: round the trunk (as sectors), up it (as
-    rings) or leaned (as arms winding up), turning round it or climbing it, gliding or ticking a step
-    a beat, and leaning, the rings tilting, one way and the other as they go."""
-    def __init__(self):
-        self._palette = Control("Palette", PALETTES)
-        self._axis = Control("Axis", [Option(n, n) for n in ["around", "up", "leaned"]])
-        self._count = Control("Count", [Option(str(v), v) for v in range(2, 7)])
-        self._period = Control("Period", BEATS)
-        self._direction = Control("Direction", DIRECTIONS)
-        self._motion = Control("Motion", [Option(n, n) for n in ["glide", "tick"]])
-        # slots of lean over the tree's height
-        self._lean = Sweep("Lean", [Option(str(v), v) for v in [1, 2, 4]], shape=mk_bounce)
-        self._softness = Control("Softness", SOFTNESS)
-        self.lean: Param = 0.0
-        self.turn = 0.0  # the turn round the trunk, or with Axis up the climb up the tree
-        self.stepped = 0.0  # the clock as the turn last stepped on it, ticked or not
-        self.swept = 0.0
-        super(SlicesFeature, self).__init__("Slices", [
-            self._palette,
-            self._axis,
-            self._count,
-            self._period,
-            self._direction,
-            self._motion,
-            *self._lean.controls,
-            self._softness,
-        ], [], [self._lean])
-
-    @property
-    def value(self):
-        self.palette = preset(self._palette.value)
-        self.lean = self._lean.value
-        return super(SlicesFeature, self).value
-
-    def frame(self, beats, dt):
-        super(SlicesFeature, self).frame(beats, dt)
-        # a whole turn each period, run on from where it is, so it moves on through a change of control
-        stepped = tick(self.clock) if self._motion.value == "tick" else self.clock
-        self.turn = (self.turn + ((stepped - self.stepped) * self._direction.value / self._period.value)) % 1
-        self.stepped = stepped
-        self.swept = getv(self.lean, self.clock)
-
-    def light(self, x, y):
-        turn, lean = self.turn, self.swept
-        count = self._count.value
-        axis = self._axis.value
-        if axis == "up":
-            u = (count * (y - turn)) + (lean * TILT * math.cos(2 * math.pi * x))
-        else:
-            twist = count * TWIST if axis == "leaned" else 0
-            u = (((x - turn) % 1) * count) + ((twist + lean) * y)
-        cover, k = slot(u, self._softness.value)
-        return cover, palette_at(self.palette, ((k % count) / count) + (y * PALETTE_UP))
-
 class HiddenFieldFeature(HintFeature):
     """Sparkles that trace a hidden field: a lattice of stars seen from above the treetop, turning
     slowly. As it's revealed the sparkles thicken and soften until the stars stand solid, turning
@@ -338,7 +262,8 @@ class HiddenFieldFeature(HintFeature):
         self._period = Control("Period", [Option(str(v), v) for v in [128, 256, 512]])
         self._twinkle = Control("Twinkle", [Option(str(v), v) for v in [4, 6, 8]])
         # how far it's revealed at the sweep's far end: 1 the stars solid
-        self._reveal = Sweep("Reveal", [Option(n, v) for n, v in [("1/2", 1/2), ("3/4", 3/4), ("1", 1)]])
+        # never far back from the stars, as sparse sparkles alone leave the tree nearly black
+        self._reveal = Sweep("Reveal", [Option(n, v) for n, v in [("1/2", 1/2), ("3/4", 3/4), ("1", 1)]], rest=1/2)
         self.reveal: Param = 0.0
         self.share = SPARKLES
         self.sharp = SPARKLE
@@ -404,14 +329,14 @@ class HintPattern(WiredPattern):
     Sparkles) and Blend. His layers start off, Spiral's Repeats at 1 and unmirrored, so the hint's
     own look is in charge until the walk or Random turns them up. While the music's tempo is sure,
     the hint's clock is drawn onto the beat."""
-    def __init__(self, feature: HintFeature):
+    def __init__(self, feature: HintFeature, max_sparkles: float=1):
         super(HintPattern, self).__init__(feature.name)
         spiral = SpiralTopologyFeature(repeats=INTS16)
         spin = SpinFeature()
         flicker = FlickerFeature(max_v=1/2)
         flitter = FlitterFeature(max_v=1/2)
         flux = FluxFeature(max_v=1/2)
-        sparkles = SparklesFeature(flux=flux)
+        sparkles = SparklesFeature(flux=flux, max_v=max_sparkles)
         for toggle in [spiral._mirrored, spiral._enabled, spin._enabled, flicker._enabled, flitter._enabled,
                        flux._enabled, sparkles._enabled]:
             toggle.set(1)  # Off
@@ -425,12 +350,8 @@ class Wash(HintPattern):
     def __init__(self):
         super(Wash, self).__init__(WashFeature())
 
-class Slices(HintPattern):
-    def __init__(self):
-        super(Slices, self).__init__(SlicesFeature())
-
 class HiddenField(HintPattern):
     def __init__(self):
-        super(HiddenField, self).__init__(HiddenFieldFeature())
+        super(HiddenField, self).__init__(HiddenFieldFeature(), max_sparkles=1/4)
 
-HINTS = [Wash, Slices, HiddenField]
+HINTS = [Wash, HiddenField]

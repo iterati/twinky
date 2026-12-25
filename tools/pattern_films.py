@@ -21,14 +21,14 @@ from wire import frame_message, layout_message
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# the page's own shuffle's seed (web/src/open.ts)
+# the page's own seed (web/src/open.ts), for sparkles and streamers
 SEED = 7
 # the film starts this far into the pattern, once its moving parts have spread over the tree
 WARM_UP = 8.0
 LENGTH = 6.0
 
 def description(pattern) -> str:
-    """The first sentence of what the code says about the pattern; the ten say nothing."""
+    """The first sentence of what the code says about the pattern; most of control.py's say nothing."""
     if isinstance(pattern, EffectPattern):
         doc = type(pattern.effect).__doc__
     elif isinstance(pattern, HintPattern):
@@ -54,15 +54,13 @@ def listing() -> list[dict]:
     return cards
 
 def play(index: int) -> tuple[str, list[bytes]]:
-    """The layout's message and the film's frame messages of the pattern at index: an effect at the
-    settings it starts on and a saved pattern at its save. The rest start all dark, so they are
-    shuffled, as the page shuffles a pattern picked from its list."""
+    """The layout's message and the film's frame messages of the pattern at index, at its built-in
+    settings, a saved pattern at its save."""
     random.seed(SEED)
     patterns = commands.start_patterns()
     for pattern in patterns:
         # a configured pattern is left as it is by the Blender's shuffles
-        if isinstance(pattern, EffectPattern):
-            pattern.configured = True
+        pattern.configured = True
     lights = SimLights()
     blender = Blender(patterns, lights, index, True)
     sent = []

@@ -60,7 +60,6 @@ HAND_TURN = 1 / 48
 UNSHOWN = {
     "Confetti": {"hue", "flux", "flash"},
     "Galaxus": {"flux", "flash"},
-    "Fireflies": {"flux", "flash"},
 }
 EFFECTS_UNSHOWN = {"hue"}
 # and the ones that turn with the tree with no Spin of their own

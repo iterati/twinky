@@ -321,7 +321,7 @@ class SparklesFeature(Feature):
             l=color.l,
         )
 
-    def __init__(self, rainbow: Control | None=None, flux: FluxFeature | None=None):
+    def __init__(self, rainbow: Control | None=None, flux: FluxFeature | None=None, max_v: float=1):
         self.rainbow = rainbow
         self.flux = flux
         effects = [
@@ -342,8 +342,11 @@ class SparklesFeature(Feature):
         self._curved = ToggleControl("Curved")
         self._curve = Control("Curve", CURVES)
         self._period = Control("Period", PERIODS)
-        self._start = Control("Start", ZERO + FRACS)
-        self._end = Control("End", ZERO + FRACS)
+        # a pattern that lights little of the tree takes fewer sparkles: blank ones at every light
+        # leave it black
+        shares = [o for o in ZERO + FRACS if o.value <= max_v]
+        self._start = Control("Start", shares)
+        self._end = Control("End", shares)
         self._effect = Control("Effect", [Option(n, v) for n, v in effects]) 
 
         super(SparklesFeature, self).__init__("Sparkles", [
@@ -739,7 +742,8 @@ class BasicBitchFeature(Feature):
     def __init__(self):
         self._enabled = ToggleControl("Enabled")
         self._curve = Control("Curve", CURVES)
-        self._period = Control("Period", PERIODS)
+        # a slower pulse at full Intensity stays black for seconds on end
+        self._period = Control("Period", PERIODS[:-2])
         self._intensity = Control("Intentsity", FRACS)
 
         super(BasicBitchFeature, self).__init__("Pulse", [
@@ -774,7 +778,7 @@ class BasicBitch(WiredPattern):
             FlickerFeature(),
             FlitterFeature(),
             self._flux,
-            SparklesFeature(flux=self._flux),
+            SparklesFeature(flux=self._flux, max_v=1/2),
             BlendFeature(),
         ]
 
@@ -931,8 +935,10 @@ class CoiledSpringFeature(Feature):
     @property
     def value(self):
         if self._split_curved.value:
+            # from the narrowest Split, not from 0, where no window or streamer lights anything
             split = Curve(self._split_curve.value, mk_bump(
                 self._split_period.value,
+                FRACS[0].value,
                 self._split.value))
         else:
             split = self._split.value
@@ -1003,7 +1009,7 @@ class ConfettiFeature(Feature):
         self._delay = Control("Delay", [Option(str(v), v) for v in [
             0.25, 0.5, 0.75, 1.0, 1.5
         ]])
-        self._min = Control("Min Streamers", [Option(str(v), v) for v in range(2)])
+        self._min = Control("Min Streamers", [Option("1", 1)])  # none at all is a black tree
         self._max = Control("Max Streamers", [Option(str(v), v) for v in range(1, 5)])
         self._rainbow = Control("Rainbow", ZERO + FRACS)
         self._rainbow_curved = ToggleControl("Rainbow Curved")
@@ -1063,6 +1069,7 @@ class Confetti(WiredPattern):
             SparklesFeature(
                 rainbow=self._base._rainbow,
                 flux=self._flux,
+                max_v=1/2,
             ),
             BlendFeature(),
         ]
@@ -1161,8 +1168,10 @@ class GalaxusFeature(Feature):
     @property
     def value(self):
         if self._width_curved.value:
+            # from the narrowest Width, not from 0, where no streamer lights anything
             width = Curve(self._width_curve.value, mk_bump(
                 self._width_period.value,
+                FRACS[0].value,
                 self._width.value,
             ))
         else:
@@ -1235,6 +1244,7 @@ class Galaxus(WiredPattern):
             SparklesFeature(
                 rainbow=self._base._rainbow,
                 flux=self._flux,
+                max_v=1/2,
             ),
             BlendFeature(),
         ]
@@ -1448,8 +1458,9 @@ class SlidingDoorFeature(Feature):
 
     @property
     def value(self):
+        # the door stays a crack open: shut, the whole tree is black
         window = Curve(self._window_curve.value, mk_bump(
-            self._window_period.value, 1))
+            self._window_period.value, FRACS[0].value, 1))
 
         if self._rainbow_curved.value:
             rainbow = Curve(self._rainbow_curve.value, mk_bounce(
@@ -1538,6 +1549,7 @@ class SlidingDoor(WiredPattern):
             SparklesFeature(
                 rainbow=self._base._rainbow,
                 flux=self._flux,
+                max_v=1/2,
             ),
             BlendFeature(),
         ]
