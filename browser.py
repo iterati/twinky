@@ -1,4 +1,4 @@
-"""twinky's engine in the simulator page, run by Pyodide in a worker when no twinky.py answers: the
+"""twinky's engine in the DJ page, run by Pyodide in a worker when no twinky.py answers: the
 rotation on the simulated cone as twinky --sim starts it, a frame at a time on the clock --sim plays
 on, each frame as the server sends it, and the remote's commands. It and what it imports reach for no
 device, socket, thread or TUI: those stay in device.py, server.py and twinky.py."""

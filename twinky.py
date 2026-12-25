@@ -211,7 +211,7 @@ class Menu:
         if self.remote is not None:
             put(screen, h-2, 2, f" remote: {self.remote} ")
         if self.controllers:
-            label = f" dj page: http://localhost:{PORT}/dj · midi: {', '.join(self.controllers)} "
+            label = f" dj page: http://localhost:{PORT}/ · midi: {', '.join(self.controllers)} "
             put(screen, h-2, w - 2 - len(label), label)
 
         # left shows patterns

@@ -7,7 +7,7 @@ import { build, createServer as createDevServer, preview, type PreviewServer, ty
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { chromium } from './chromium'
 
-// The page with no twinky, built and from the dev server: its /ws passed to a port nothing listens on,
+// The DJ page with no twinky, built and from the dev server: its /ws passed to a port nothing listens on,
 // in headless Chromium
 
 async function freePort(): Promise<number> {
@@ -19,8 +19,7 @@ async function freePort(): Promise<number> {
   })
 }
 
-/** The share of the tree's part of the page that is lit, from a screenshot of the middle, clear of the
- * header, the knobs and the Listen panel. */
+/** The share of the 3D tree's part of the page that is lit, from a screenshot of it. */
 async function lit(page: Page): Promise<number> {
   return page.evaluate(
     async (shot: string) => {
@@ -35,7 +34,7 @@ async function lit(page: Page): Promise<number> {
       for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 60) count++
       return count / (data.length / 4)
     },
-    await page.screenshot({ encoding: 'base64', clip: { x: 340, y: 70, width: 600, height: 620 } }),
+    await (await page.$('#tree3d'))!.screenshot({ encoding: 'base64' }),
   )
 }
 
@@ -90,9 +89,9 @@ describe('the page with no twinky', () => {
       // no /ws here, so the page simulates once its try fails
       await waiting.goto(stalled.resolvedUrls!.local[0])
       await expect.poll(() => asked, { timeout: 30_000 }).toBeGreaterThan(0)
-      await waiting.waitForSelector('canvas')
+      await waiting.waitForSelector('#tree3d canvas')
       await expect.poll(() => lit(waiting), { timeout: 10_000 }).toBeGreaterThan(0.002)
-      expect(await waiting.$eval('header .status', (s) => s.textContent)).toContain('Starting it.')
+      expect(await waiting.$eval('#sim .status', (s) => s.textContent)).toContain('Starting it.')
       expect(await waiting.$('select[aria-label="Pattern"]')).toBeNull()
     } finally {
       await waiting.close()
@@ -104,10 +103,15 @@ describe('the page with no twinky', () => {
 
   it('simulates the tree, says so, and draws it', { timeout: 60_000 }, async () => {
     await page.waitForSelector('select[aria-label="Pattern"]', { timeout: 50_000 })
-    expect(await page.$eval('header .status', (s) => s.textContent)).toContain(
-      'Simulated tree: no twinky.py answered. Run twinky.py to play your tree live.',
+    const text = (selector: string) => page.$eval(selector, (s) => s.textContent)
+    expect(await text('#sim .status')).toContain(
+      'Simulated tree: no twinky.py answered. Run twinky.py to play your tree live',
     )
-    expect(await page.$eval('.listen', (s) => s.textContent)).toContain('needs twinky.py')
+    expect(await text('.listen')).toContain('needs twinky.py')
+    expect(await text('#djHint')).toBe('needs a DJ2GO2 and twinky.py')
+    expect(await text('#xHint')).toBe('needs an X-Touch Mini and twinky.py')
+    // the engine's state has reached the DJ page's own drawing, not only the picker
+    await page.waitForFunction(() => document.querySelector('#doing')?.textContent?.startsWith('Playing Basic Bitch'))
     await new Promise((resolve) => setTimeout(resolve, 1000))
     expect(await lit(page)).toBeGreaterThan(0.002)
   })

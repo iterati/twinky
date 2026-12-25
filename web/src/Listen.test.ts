@@ -18,7 +18,6 @@ function listenPage(): Plugin {
         ? `import { createElement } from 'react'
            import { createRoot } from 'react-dom/client'
            import Listen from '/src/Listen.tsx'
-           import '/src/app.css'
            window.sent = []
            createRoot(document.getElementById('root')).render(
              createElement(Listen, { send: (message) => window.sent.push(JSON.parse(message).music) }),

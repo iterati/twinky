@@ -92,7 +92,7 @@ describe('listening to a tab on the DJ page', () => {
     dist = mkdtempSync(join(tmpdir(), 'twinky-dj-'))
     await build({ logLevel: 'silent', build: { outDir: dist, emptyOutDir: true } })
     const port = await freePort()
-    url = `http://localhost:${port}/dj`
+    url = `http://localhost:${port}/`
     twinky = spawn(`${REPO}/.venv/${PYTHON}`, ['-c', SERVER, `${port}`, dist], { cwd: REPO })
     await new Promise<void>((resolve, reject) => {
       let errors = ''

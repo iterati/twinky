@@ -31,7 +31,7 @@ export type State = {
   ring: number // the spin ring's turn, in turns
 }
 
-// one of twinky's commands, as the remote and the simulator page send them
+// one of twinky's commands, as the remote and the DJ page send them
 export type Command = { command: string } & Record<string, string | number>
 
 /** A card's stepper rows: its visible controls but the switch on its header, each with its index among

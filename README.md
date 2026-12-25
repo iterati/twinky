@@ -123,41 +123,41 @@ crossfader.
 Left alone the DJ2GO2 plays a demo chase round its LEDs; twinky stops it by sending the MIDI identity
 request as it connects and every LED once a second after.
 
-The DJ page, http://localhost:8016/dj (`pages/dj.html`, served as it is; its Listen panel, the
-simulator page's own, comes from `pnpm build`), is for a screen
-beside the tree: the tree live in 3D, each deck's record spinning at its speed with the DJ2GO2's
-controls under it, the crossfader, and the X-Touch laid out as it is, each button labelled with what it
-does and what it's at, lit as the real one is. Its help screen (PFL, H, the ? button, or /dj#help)
-explains patterns, the walk and DJ mode.
-
 Backwards, a pattern runs its clock back, its sparkles too; the effects (Aurora) are
 simulations, so they run on forwards at the deck's speed.
 
-## The simulator page
+## The DJ page
 
-Whenever twinky runs it serves http://localhost:8016/ (the page `pnpm build` leaves in `web/dist/`):
-the lights at their positions, lit by the exact bytes the tree is sent, in 3D (drag or pinch to
-orbit) or Unrolled (angle round the trunk across, height up, a quarter turn repeated past each edge).
+Whenever twinky runs it serves the DJ page at http://localhost:8016/ (the page `pnpm build` leaves in
+`web/dist/`; `/dj`, its old address, serves it too), for a screen beside the tree: the tree live,
+lit by the exact bytes the tree is sent, each deck's record spinning at its speed with the DJ2GO2's
+controls under it, the crossfader, and the X-Touch laid out as it is, each button labelled with what it
+does and what it's at, lit as the real one is. Its help screen (PFL, H, the ? button, or /#help)
+explains patterns, the walk and DJ mode. `web/index.html` is the page and draws it; `web/src/main.tsx`
+gets it its messages, and adds the Listen panel.
+
 At `/ws` the same port sends the layout as JSON, then a binary message a frame: its number (4 bytes,
-little-endian) and W, R, G, B a light, strand after strand. `pnpm dev` serves the page with reloads
-and passes `/ws` through to a running twinky.
+little-endian) and W, R, G, B a light, strand after strand. While twinky is down the page waits, and
+reloads once it answers. `pnpm dev` serves the page with reloads and passes `/ws` through to a running
+twinky.
 
     .venv/bin/python twinky.py --sim                     # the generic cone, no tree
     .venv/bin/python twinky.py --sim layouts/tree.json   # the real tree's layout, offline
 
 ### The simulated tree
 
-When no twinky.py answers the page's `/ws` as it loads, or twinky drops and is not back within 3
-seconds, the page runs twinky's own engine itself, under Pyodide in a Web Worker, on the generic cone,
-and says "Simulated tree: no twinky.py answered. Run twinky.py to play your tree live." It is twinky
---sim in the page: the same rotation from Basic Bitch with the changes paused and the saves in
-`saves/`, stepped on the clock and at the frame rate `--sim` plays on, each frame sent to the page as
-the server sends it and drawn by the same code. A panel on the right picks the pattern, has the
-remote's Walk card (its On switch starts the paused walk) and sets the one on show's knobs, a pin on
-each feature, each change one of the remote's commands (`switch`, `set`, the walk's). Music is off: the
-Listen panel says it needs twinky.py. While simulating, the page looks for twinky every 5 seconds
-(not on an HTTPS page, which twinky never serves) and goes live once it answers. Served from a
-folder (`base: './'`), `dist/` works from any path, such as the site's `/twinky/`.
+When no twinky.py answers the page's `/ws` as it loads (and at once on an HTTPS page, which twinky
+never serves), the page runs twinky's own engine itself, under Pyodide in a Web Worker, on the generic
+cone. It is twinky --sim in the page: the same rotation from Basic Bitch with the changes paused and
+the saves in `saves/`, stepped on the clock and at the frame rate `--sim` plays on, each frame sent to
+the page as the server sends it. The middle tree is then a 3D one (drag or pinch to orbit,
+`web/src/Tree.tsx`), the DJ2GO2's and the X-Touch's panels say they need the hardware and twinky.py,
+and the Listen panel that it needs twinky.py. As those controllers only mirror the hardware, a column
+on the right (under the tree on a phone, which drops the controllers' panels) plays the tree: it picks the pattern, has the remote's Walk card (its On switch starts the
+paused walk) and sets the one on show's knobs, a pin on each feature, each change one of the remote's
+commands (`switch`, `set`, the walk's). While simulating, a page not on HTTPS looks for twinky every 5
+seconds and reloads once it answers. Served from a folder (`base: './'`), `dist/` works from any path,
+such as the site's `/twinky/`.
 
 The tree shows before Python does: the build runs the engine once and bakes its layout and first frame
 into the page (`web/bake.ts`), which draws them as soon as it decides to simulate. The page's engine
@@ -184,7 +184,7 @@ engine then gives 16 frames a second, as `--sim` does.
 
 ## Music
 
-The page's Listen panel, on the DJ page too, hears the Mac's mic or a line-in (pick it by device; the browser's echo
+The DJ page's Listen panel hears the Mac's mic or a line-in (pick it by device; the browser's echo
 cancellation, noise suppression and auto gain are off, as they wreck music), or what a browser tab
 plays, such as a music video: "Listen to a tab", beside Listen and in the Input picker, asks the
 browser to share a screen; pick the tab and tick Share tab audio. Chrome only offers a tab's audio
@@ -334,7 +334,7 @@ lights recentred on the trunk, strays pulled in.
     .venv/bin/pytest tests/test_effects.py -k Aurora
     .venv/bin/pytest tests/test_browser.py
     .venv/bin/ruff check <files>
-    pnpm exec vitest run web/src/frame.test.ts web/src/unrolled.test.ts web/src/music.test.ts web/src/remote/remote.test.ts
+    pnpm exec vitest run web/src/frame.test.ts web/src/music.test.ts web/src/remote/remote.test.ts
     pnpm exec vitest run web/src/engine.test.ts   # the page's engine against twinky --sim, in Node
     pnpm exec vitest run web/src/stdlib.test.ts   # the remote's commands on the trimmed Python library
     pnpm exec vitest run web/src/App.test.ts      # the built page with no twinky, in headless Chromium
