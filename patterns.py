@@ -29,6 +29,7 @@ from layers import (
     SparklesFeature,
     SpinFeature,
     SpiralTopologyFeature,
+    SwitchedFeature,
 )
 from param import (
     Curve,
@@ -51,7 +52,37 @@ from topologies import (
 )
 from utils import (mk_bounce, mk_bump)
 
-class BasicBitchFeature(Feature):
+def fade_curve(fade, direction: int):
+    """The fade_func of a FallingColor for the Fade and Fade Direction controls' values."""
+    if fade == 0:
+        return fade
+    if fade == "linear":
+        if direction == 1:
+            return Curve(linear, [(0, 0), (1, -1)])
+        return Curve(linear, [(0, -1), (1, 0)])
+    if direction == 1:
+        return Curve(fade, mk_bump(1, 0, -1))
+    return Curve(fade, mk_bump(1, -1, 0))
+
+def upper_layers(flux: FluxFeature,
+                 flicker: float=1/2,
+                 flitter: float | None=1/2,
+                 sparkles: float | None=1,
+                 rainbow: Control | None=None) -> list[Feature]:
+    """The features a pattern ends with, after its own and its shape's: Flicker, Flitter, Flux,
+    Sparkles and Blend. flicker, flitter and sparkles are each layer's greatest value, None leaving
+    Flitter or Sparkles out; rainbow is the control the Rainbow sparkle reads. flux is passed in as
+    a pattern's sparkles read it too."""
+    features = [FlickerFeature(max_v=flicker)]
+    if flitter is not None:
+        features.append(FlitterFeature(max_v=flitter))
+    features.append(flux)
+    if sparkles is not None:
+        features.append(SparklesFeature(rainbow=rainbow, flux=flux, max_v=sparkles))
+    features.append(BlendFeature())
+    return features
+
+class BasicBitchFeature(SwitchedFeature):
     def __init__(self):
         self._enabled = ToggleControl("Enabled")
         self._curve = Control("Curve", CURVES)
@@ -77,22 +108,13 @@ class BasicBitchFeature(Feature):
             )))
         return {"base_color": val}
 
-    def visible_controls(self) -> list[Control]:
-        if not self._enabled.value:
-            return [self._enabled]
-        return self.controls
-
 class BasicBitch(WiredPattern):
     def __init__(self):
         self._flux = FluxFeature()
         super(BasicBitch, self).__init__("Basic Bitch")
         self.features = [
             BasicBitchFeature(),
-            FlickerFeature(),
-            FlitterFeature(),
-            self._flux,
-            SparklesFeature(flux=self._flux, max_v=1/2),
-            BlendFeature(),
+            *upper_layers(self._flux, flicker=1, flitter=1, sparkles=1/2),
         ]
 
 class CircusTentFeature(Feature):
@@ -207,11 +229,7 @@ class CircusTent(WiredPattern):
             self._base,
             SpiralTopologyFeature(),
             SpinFeature(),
-            FlickerFeature(max_v=1/2),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(rainbow=self._base._rainbow, flux=self._flux),
-            BlendFeature(),
+            *upper_layers(self._flux, rainbow=self._base._rainbow),
         ]
 
 class CoiledSpringFeature(Feature):
@@ -306,10 +324,7 @@ class CoiledSpring(WiredPattern):
             CoiledSpringFeature(self._topology, self._spin),
             self._topology,
             self._spin,
-            FlickerFeature(max_v=1/2),
-            FlitterFeature(max_v=1/2),
-            FluxFeature(max_v=1/2),
-            BlendFeature(),
+            *upper_layers(FluxFeature(max_v=1/2), sparkles=None),
         ]
 
 class ConfettiFeature(Feature):
@@ -377,14 +392,7 @@ class Confetti(WiredPattern):
         super(Confetti, self).__init__("Confetti")
         self.features = [
             self._base,
-            FlickerFeature(),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._rainbow,
-                flux=self._flux,
-                max_v=1/2,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, flicker=1, flitter=None, sparkles=1/2, rainbow=self._base._rainbow),
         ]
 
 class FallingSnowFeature(Feature):
@@ -420,19 +428,7 @@ class FallingSnowFeature(Feature):
 
     @property
     def value(self):
-        if self._fade.value == 0:
-            fade = self._fade.value
-        elif self._fade.value == "linear":
-            if self._fade_direction.value == 1:
-                fade = Curve(linear, [(0, 0), (1, -1)])
-            else:
-                fade = Curve(linear, [(0, -1), (1, 0)])
-        else:
-            if self._fade_direction.value == 1:
-                fade = Curve(self._fade.value, mk_bump(1, 0, -1))
-            else:
-                fade = Curve(self._fade.value, mk_bump(1, -1, 0))
-
+        fade = fade_curve(self._fade.value, self._fade_direction.value)
         return {"base_color": FallingColor(
             self._colors.value,
             self._skip.value,
@@ -445,11 +441,7 @@ class FallingSnow(WiredPattern):
         super(FallingSnow, self).__init__("Falling Snow")
         self.features = [
             FallingSnowFeature(),
-            FlickerFeature(),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(flux=self._flux),
-            BlendFeature(),
+            *upper_layers(self._flux, flicker=1),
         ]
 
 class GalaxusFeature(Feature):
@@ -552,14 +544,7 @@ class Galaxus(WiredPattern):
         self.features = [
             self._base,
             self._spin,
-            FlickerFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._rainbow,
-                flux=self._flux,
-                max_v=1/2,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, flitter=None, sparkles=1/2, rainbow=self._base._rainbow),
         ]
 
 class GroovyFeature(Feature):
@@ -651,14 +636,7 @@ class Groovy(WiredPattern):
         super(Groovy, self).__init__("Groovy")
         self.features = [
             self._base,
-            FlickerFeature(),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._rainbow,
-                flux=self._flux,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, flicker=1, rainbow=self._base._rainbow),
         ]
 
 class RainbowStormFeature(Feature):
@@ -690,19 +668,7 @@ class RainbowStormFeature(Feature):
 
     @property
     def value(self):
-        if self._fade.value == 0:
-            fade = self._fade.value
-        elif self._fade.value == "linear":
-            if self._fade_direction.value == 1:
-                fade = Curve(linear, [(0, 0), (1, -1)])
-            else:
-                fade = Curve(linear, [(0, -1), (1, 0)])
-        else:
-            if self._fade_direction.value == 1:
-                fade = Curve(self._fade.value, mk_bump(1, 0, -1))
-            else:
-                fade = Curve(self._fade.value, mk_bump(1, -1, 0))
-            
+        fade = fade_curve(self._fade.value, self._fade_direction.value)
         if self._rainbow_curved.value:
             rainbow = Curve(self._rainbow_curve.value, mk_bounce(
                 self._rainbow_period.value,
@@ -738,14 +704,7 @@ class RainbowStorm(WiredPattern):
             self._base,
             SpiralTopologyFeature(),
             SpinFeature(),
-            FlickerFeature(max_v=1/2),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._rainbow,
-                flux=self._flux,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, rainbow=self._base._rainbow),
         ]
 
 class SlidingDoorFeature(Feature):
@@ -856,15 +815,7 @@ class SlidingDoor(WiredPattern):
             self._base,
             SpiralTopologyFeature(),
             SpinFeature(),
-            FlickerFeature(max_v=1/2),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._rainbow,
-                flux=self._flux,
-                max_v=1/2,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, sparkles=1/2, rainbow=self._base._rainbow),
         ]
 
 class SpiralTopFeature(Feature):
@@ -897,12 +848,5 @@ class SpiralTop(WiredPattern):
             self._base,
             SpiralTopologyFeature(toggleable=False, force_curve=True),
             SpinFeature(),
-            FlickerFeature(max_v=1/2),
-            FlitterFeature(max_v=1/2),
-            self._flux,
-            SparklesFeature(
-                rainbow=self._base._spread,
-                flux=self._flux,
-            ),
-            BlendFeature(),
+            *upper_layers(self._flux, rainbow=self._base._spread),
         ]
