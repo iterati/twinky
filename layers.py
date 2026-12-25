@@ -25,6 +25,13 @@ from topologies import (
 )
 from utils import (mk_bounce, mk_bump)
 
+class SwitchedFeature(Feature):
+    """A feature whose first control is its switch: off, the others are hidden."""
+    def visible_controls(self) -> list[Control]:
+        if not self.controls[0].value:
+            return self.controls[:1]
+        return self.controls
+
 class BumpFeature(Feature):
     def __init__(self,
                  name: str,
@@ -245,7 +252,7 @@ class SparklesFeature(Feature):
         for c in self.controls:
             c.randomize()
 
-class SpiralFeature(Feature):
+class SpiralFeature(SwitchedFeature):
     def __init__(self):
         self._enabled = ToggleControl("Enabled")
         self._spirals = Control("Spirals", FRACS)
@@ -271,12 +278,6 @@ class SpiralFeature(Feature):
                 self._spirals.value * self._direction.value,
             ))
         return {"spiral": val}
-
-    def visible_controls(self) -> list[Control]:
-        if not self._enabled.value:
-            return [self._enabled]
-        else:
-            return self.controls
 
 class SpiralTopologyFeature(Feature):
     def __init__(self,
@@ -356,7 +357,7 @@ class SpiralTopologyFeature(Feature):
 
         return controls
 
-class SpinFeature(Feature):
+class SpinFeature(SwitchedFeature):
     def __init__(self):
         self._enabled = ToggleControl("Enabled")
         self._spin = Control("Spin", FRACS)
@@ -395,17 +396,11 @@ class SpinFeature(Feature):
     def value(self):
         return {"spin": self.value_param}
 
-    def visible_controls(self) -> list[Control]:
-        if not self._enabled.value:
-            return [self._enabled]
-        else:
-            return self.controls
-
 # 0 first, then later and later, then earliest round to just early
 LATENCIES = [Option(f"{ms:+d} ms" if ms else "0 ms", ms / 1000)
              for ms in list(range(0, 151, 25)) + list(range(-150, 0, 25))]
 
-class MusicFeature(Feature):
+class MusicFeature(SwitchedFeature):
     """How the music the page hears drives the tree: one feature for the whole show, held by the
     Blender and in no pattern, so every pattern plays under it unchanged."""
     def __init__(self):
@@ -456,11 +451,6 @@ class MusicFeature(Feature):
             "spin": self._spin.value,  # bars a turn, 0 off
             "latency": self._latency.value,  # seconds
         }
-
-    def visible_controls(self) -> list[Control]:
-        if not self._on.value:
-            return [self._on]
-        return self.controls
 
     def randomize(self):
         # On and Latency stay as set
