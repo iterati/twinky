@@ -202,7 +202,9 @@ describe('the dev server with no twinky', () => {
 
   it('starts the engine and offers the patterns', { timeout: 60_000 }, async () => {
     const page = await browser.newPage()
-    await page.goto(server.resolvedUrls!.local[0])
+    // no 30 s limit of goto's own: the page loads only once the dev server has baked the opening and made its
+    // dependencies, which passed it on a loaded machine. The test's timeout still bounds it
+    await page.goto(server.resolvedUrls!.local[0], { timeout: 0 })
     await page.waitForSelector('select[aria-label="Pattern"]', { timeout: 50_000 })
   })
 })

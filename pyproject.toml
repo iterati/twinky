@@ -1,6 +1,9 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# 4 processes (pytest-xdist): one took 7 to 10 minutes. 4, not one a core, as the machine is shared.
+# -n 0 runs one
+addopts = "-n 4"
 
 [tool.ruff.lint]
 # pyflakes and pycodestyle's errors. l is lightness throughout (E741, E743), and ColorFuncs
