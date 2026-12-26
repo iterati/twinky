@@ -101,7 +101,8 @@ describe('listening to a tab', () => {
   async function share(audio: boolean) {
     page = await browser.newPage()
     await page.evaluateOnNewDocument(stubShare)
-    await page.goto(new URL('listen.html', server.resolvedUrls!.local[0]).href)
+    // as in App.test.ts: the dev server's first load can pass goto's own 30 s on a loaded machine
+    await page.goto(new URL('listen.html', server.resolvedUrls!.local[0]).href, { timeout: 0 })
     await page.evaluate((audio: boolean) => (window.tabAudio = audio), audio)
     const tab = await page.waitForSelector('xpath/.//button[text()="Listen to a tab"]', { timeout: 30_000 })
     await tab!.click()

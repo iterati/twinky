@@ -328,6 +328,8 @@ Every test, Python and web:
 
     .venv/bin/pytest && pnpm test
 
+pytest runs in 4 processes (`pyproject.toml`); `-n 0` runs one.
+
 Or a part at a time:
 
     .venv/bin/pytest tests/test_patterns.py -k Galaxus
