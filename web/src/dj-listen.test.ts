@@ -1,15 +1,12 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import puppeteer, { type Browser, type Page } from 'puppeteer-core'
-import { build } from 'vite'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { chromium } from './chromium'
 
-// The DJ page as twinky serves it, by server.py with a fresh build, in headless Chromium, its tab
+// The DJ page as twinky serves it, by server.py with the tests' build, in headless Chromium, its tab
 // shared by a stubbed getDisplayMedia: a canvas's video, with an 80 Hz tone's audio unless the page
 // says none. What is checked as sent is what twinky heard.
 
@@ -80,7 +77,6 @@ const low = (page: Page) =>
 const pause = () => new Promise((resolve) => setTimeout(resolve, 500))
 
 describe('listening to a tab on the DJ page', () => {
-  let dist: string
   let twinky: ChildProcessWithoutNullStreams
   let url: string
   let browser: Browser
@@ -89,11 +85,9 @@ describe('listening to a tab on the DJ page', () => {
   let heard: number[] = []
 
   beforeAll(async () => {
-    dist = mkdtempSync(join(tmpdir(), 'twinky-dj-'))
-    await build({ logLevel: 'silent', build: { outDir: dist, emptyOutDir: true } })
     const port = await freePort()
     url = `http://localhost:${port}/`
-    twinky = spawn(`${REPO}/.venv/${PYTHON}`, ['-c', SERVER, `${port}`, dist], { cwd: REPO })
+    twinky = spawn(`${REPO}/.venv/${PYTHON}`, ['-c', SERVER, `${port}`, inject('dist')], { cwd: REPO })
     await new Promise<void>((resolve, reject) => {
       let errors = ''
       twinky.stderr.on('data', (data) => (errors += data))
@@ -110,7 +104,6 @@ describe('listening to a tab on the DJ page', () => {
     await browser?.close()
     twinky?.stdin.end()
     if (twinky && twinky.exitCode === null) await new Promise((resolve) => twinky.on('exit', resolve))
-    rmSync(dist, { recursive: true, force: true })
   }, 120_000)
 
   /** A fresh DJ page, with the tab's audio shared or not, after Listen to a tab. */

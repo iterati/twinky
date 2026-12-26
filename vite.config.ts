@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 // forward slashes on Windows too, as the engine's files go to Pyodide by these paths
 import { join } from 'node:path/posix'
@@ -122,4 +123,5 @@ export default defineConfig({
   server: {
     proxy: { '/ws': { target: 'ws://localhost:8016', ws: true } },
   },
+  test: { globalSetup: 'src/built.ts' },
 })

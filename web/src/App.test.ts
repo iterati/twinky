@@ -3,8 +3,8 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import puppeteer, { type Browser, type Page } from 'puppeteer-core'
-import { build, createServer as createDevServer, preview, type PreviewServer, type ViteDevServer } from 'vite'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createServer as createDevServer, preview, type PreviewServer, type ViteDevServer } from 'vite'
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { chromium } from './chromium'
 
 // The DJ page with no twinky, built and from the dev server: its /ws passed to a port nothing listens on,
@@ -39,14 +39,12 @@ async function lit(page: Page): Promise<number> {
 }
 
 describe('the page with no twinky', () => {
-  let dist: string
+  const dist = inject('dist')
   let server: PreviewServer
   let browser: Browser
   let page: Page
 
   beforeAll(async () => {
-    dist = mkdtempSync(join(tmpdir(), 'twinky-dist-'))
-    await build({ logLevel: 'silent', build: { outDir: dist, emptyOutDir: true } })
     const nothing = await freePort()
     server = await preview({
       logLevel: 'silent',
@@ -65,7 +63,6 @@ describe('the page with no twinky', () => {
   afterAll(async () => {
     await browser?.close()
     await server?.close()
-    rmSync(dist, { recursive: true, force: true })
   }, 120_000)
 
   it('draws the baked tree with Pyodide never answering', { timeout: 60_000 }, async () => {
