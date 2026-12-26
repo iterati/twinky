@@ -48,6 +48,16 @@ def frames(b: Blender, start: float, end: float):
         b.write(frame)
         yield t, frame
 
+def first_features(group: list, cls) -> list[int]:
+    """Which of cls's features no pattern before it in the group has, by class, name, controls and
+    options. The layers most patterns share are so swept through their options once, not on each."""
+    def key(feature):
+        return (type(feature), feature.name,
+                tuple((c.name, tuple(o.name for o in c.options)) for c in feature.controls))
+
+    swept = {key(f) for earlier in group[:group.index(cls)] for f in earlier().features}
+    return [fidx for fidx, f in enumerate(cls().features) if key(f) not in swept]
+
 def in_range(frame) -> bool:
     # a light's layers' weights sum to 1 give or take a rounding error, which its byte rounds away
     return all(math.isfinite(c) and -1e-9 <= c <= 255 + 1e-9 for light in frame for c in light)

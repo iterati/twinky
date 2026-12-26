@@ -4,7 +4,7 @@ import random
 import pytest
 
 from core import Pixel
-from support import PATTERNS, FRAME, blender, frames, in_range, quiet
+from support import PATTERNS, FRAME, blender, first_features, frames, in_range, quiet
 
 def name(cls) -> str:
     return cls.__name__
@@ -34,11 +34,12 @@ def test_pattern_through_a_change(cls, seed):
 
 @pytest.mark.parametrize("cls", PATTERNS, ids=name)
 def test_every_option_of_every_control(cls):
+    features = first_features(PATTERNS, cls)
     random.seed(4)
     pattern = cls()
     b = blender([pattern, next_pattern(cls)()])
     t = 0.0
-    for fidx, feature in enumerate(pattern.features):
+    for feature in [pattern.features[fidx] for fidx in features]:
         for cidx, control in enumerate(feature.controls):
             for oidx, option in enumerate(control.options):
                 feature.fset(cidx, oidx)

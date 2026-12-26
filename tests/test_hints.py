@@ -14,7 +14,7 @@ from core import Pixel
 from hints import HINTS, HiddenField, Hint, HintFeature, PaletteColor, Wash
 from palette import oklch_to_linear
 from param import getv
-from support import FRAME, blender, frames, in_range, quiet
+from support import FRAME, blender, first_features, frames, in_range, quiet
 from test_music import FakeClock, music
 
 def name(cls) -> str:
@@ -58,11 +58,12 @@ def test_hint_through_a_change(cls, seed):
 
 @pytest.mark.parametrize("cls", HINTS, ids=name)
 def test_every_option_of_every_control(cls):
+    features = first_features(HINTS, cls)
     random.seed(4)
     pattern = cls()
     b = blender([pattern, next_hint(cls)()])
     t = 0.0
-    for feature in pattern.features:
+    for feature in [pattern.features[fidx] for fidx in features]:
         for cidx, control in enumerate(feature.controls):
             for oidx, option in enumerate(control.options):
                 feature.fset(cidx, oidx)
